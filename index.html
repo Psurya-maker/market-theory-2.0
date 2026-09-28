@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Primary Meta Tags -->
+    <title>Market Theory | Learn the Stock Market</title>
+    <meta name="title" content="Market Theory | Learn the Stock Market" />
+    <meta name="description" content="Learn stock market fundamentals, technical analysis, financial concepts and risk management through interactive lessons and educational simulations." />
+    <meta name="keywords" content="stock market education, technical analysis, fundamental analysis, candlestick patterns, risk management, financial literacy, market simulator" />
+    <meta name="author" content="Market Theory" />
+    <meta name="theme-color" content="#080C14" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://markettheory.education/" />
+    <meta property="og:title" content="Market Theory | Learn the Stock Market" />
+    <meta property="og:description" content="Learn stock market fundamentals, technical analysis, financial concepts and risk management through interactive lessons and educational simulations." />
+    <meta property="og:image" content="/favicon.svg" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:title" content="Market Theory | Learn the Stock Market" />
+    <meta property="twitter:description" content="Learn stock market fundamentals, technical analysis, financial concepts and risk management through interactive lessons and educational simulations." />
+
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Anti-flicker Theme Script -->
+    <script>
+      (function() {
+        try {
+          var saved = localStorage.getItem('market_theory_theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-[#080C14] dark:text-slate-100 min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
