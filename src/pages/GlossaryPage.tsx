@@ -3,11 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { GLOSSARY_TERMS } from '../data/glossary';
 import { GlossaryTerm } from '../types';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
-import { Search, Layers, ChevronDown, ChevronUp, BookOpen, X } from 'lucide-react';
+import { useProgress } from '../hooks/useProgress';
+import { Search, Layers, ChevronDown, ChevronUp, BookOpen, X, Bookmark as BookmarkIcon, BookmarkCheck } from 'lucide-react';
 
 export const GlossaryPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const highlightedTermId = searchParams.get('term');
+  const { isBookmarked, toggleBookmark } = useProgress();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLetter, setSelectedLetter] = useState<string>('All');
@@ -162,13 +164,32 @@ export const GlossaryPage: React.FC = () => {
                     </h3>
                   </div>
 
-                  <button
-                    onClick={() => setExpandedTermId(isExpanded ? null : term.id)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                    aria-label="Expand term details"
-                  >
-                    {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => toggleBookmark('term', term.id, term.term, `/glossary?term=${term.id}`, term.category)}
+                      className={`p-1.5 rounded-lg transition-colors ${
+                        isBookmarked(term.id)
+                          ? 'text-amber-500 bg-amber-500/10'
+                          : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                      }`}
+                      title={isBookmarked(term.id) ? 'Saved to Bookmarks' : 'Bookmark this term'}
+                      aria-label="Bookmark term"
+                    >
+                      {isBookmarked(term.id) ? (
+                        <BookmarkCheck className="w-4 h-4 text-amber-500" />
+                      ) : (
+                        <BookmarkIcon className="w-4 h-4" />
+                      )}
+                    </button>
+
+                    <button
+                      onClick={() => setExpandedTermId(isExpanded ? null : term.id)}
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      aria-label="Expand term details"
+                    >
+                      {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                    </button>
+                  </div>
                 </div>
 
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-sans">

@@ -1,8 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { SimulatorState, FictionalCompany } from '../types';
 import { SIMULATOR_COMPANIES, INITIAL_SIMULATOR_BALANCE } from '../data/simulatorData';
+import { useAuth } from '../context/AuthContext';
+import {
+  saveSimulatorToCloud,
+  getSimulatorFromCloud,
+  mergeSimulatorState
+} from '../lib/syncService';
 
-const SIMULATOR_STORAGE_KEY = 'market_theory_simulator_state_v1';
+const SIMULATOR_STORAGE_KEY = 'market_theory_simulator_state_v2';
 
 const INITIAL_SIMULATOR_STATE: SimulatorState = {
   cashBalance: INITIAL_SIMULATOR_BALANCE,
@@ -14,6 +20,9 @@ const INITIAL_SIMULATOR_STATE: SimulatorState = {
 };
 
 export function useSimulator() {
+  const { user, isAuthenticated } = useAuth();
+  const lastSyncedUidRef = useRef<string | null>(null);
+
   const [state, setState] = useState<SimulatorState>(() => {
     try {
       const saved = localStorage.getItem(SIMULATOR_STORAGE_KEY);
@@ -38,6 +47,34 @@ export function useSimulator() {
     return SIMULATOR_COMPANIES;
   });
 
+  // Cloud sync on auth change
+  useEffect(() => {
+    async function handleSimulatorSync() {
+      const currentUid = (user as any)?.uid;
+      if (!currentUid || !isAuthenticated) {
+        lastSyncedUidRef.current = null;
+        return;
+      }
+
+      if (lastSyncedUidRef.current === currentUid) return;
+
+      try {
+        const cloudState = await getSimulatorFromCloud(currentUid);
+        const merged = mergeSimulatorState(state, cloudState);
+
+        setState(merged);
+        localStorage.setItem(SIMULATOR_STORAGE_KEY, JSON.stringify(merged));
+        await saveSimulatorToCloud(currentUid, merged);
+
+        lastSyncedUidRef.current = currentUid;
+      } catch (err) {
+        console.error('Error during cloud simulator sync:', err);
+      }
+    }
+
+    handleSimulatorSync();
+  }, [user, isAuthenticated]);
+
   useEffect(() => {
     try {
       localStorage.setItem(SIMULATOR_STORAGE_KEY, JSON.stringify(state));
@@ -53,6 +90,13 @@ export function useSimulator() {
       console.error(e);
     }
   }, [marketCompanies]);
+
+  const syncSimulator = useCallback(async (newState: SimulatorState) => {
+    const currentUid = (user as any)?.uid;
+    if (isAuthenticated && currentUid) {
+      await saveSimulatorToCloud(currentUid, newState);
+    }
+  }, [user, isAuthenticated]);
 
   const buyShares = (symbol: string, sharesToBuy: number): { success: boolean; message: string } => {
     if (sharesToBuy <= 0 || !Number.isInteger(sharesToBuy)) {
@@ -92,7 +136,7 @@ export function useSimulator() {
         totalValue: totalCost
       };
 
-      return {
+      const updated: SimulatorState = {
         ...prev,
         cashBalance: prev.cashBalance - totalCost,
         holdings: {
@@ -107,6 +151,9 @@ export function useSimulator() {
         transactions: [newTx, ...prev.transactions],
         lastUpdated: new Date().toISOString()
       };
+
+      syncSimulator(updated);
+      return updated;
     });
 
     return { success: true, message: `Successfully simulated purchase of ${sharesToBuy} shares of ${company.symbol}.` };
@@ -160,7 +207,7 @@ export function useSimulator() {
         realizedPnL
       };
 
-      return {
+      const updated: SimulatorState = {
         ...prev,
         cashBalance: prev.cashBalance + totalProceeds,
         realizedGainLoss: prev.realizedGainLoss + realizedPnL,
@@ -168,6 +215,9 @@ export function useSimulator() {
         transactions: [newTx, ...prev.transactions],
         lastUpdated: new Date().toISOString()
       };
+
+      syncSimulator(updated);
+      return updated;
     });
 
     return {
@@ -177,10 +227,8 @@ export function useSimulator() {
   };
 
   const simulateMarketDay = () => {
-    // Generates educational price fluctuations between -3.5% and +3.5%
     setMarketCompanies(prevCompanies =>
       prevCompanies.map(c => {
-        // Random fluctuation
         const percentDelta = (Math.random() * 7 - 3.2); // approx -3.2% to +3.8%
         const priceChange = c.currentPrice * (percentDelta / 100);
         const newPrice = Math.max(10, Math.round((c.currentPrice + priceChange) * 100) / 100);
@@ -208,6 +256,7 @@ export function useSimulator() {
     } catch {
       // ignore
     }
+    syncSimulator(INITIAL_SIMULATOR_STATE);
   };
 
   // Portfolio Valuation calculations

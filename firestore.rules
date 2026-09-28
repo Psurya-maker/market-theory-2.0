@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // User root document and all private nested subcollections
+    // (progress, quizAttempts, bookmarks, simulator, activity)
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      match /{allSubcollections=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Explicitly disallow access to any other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

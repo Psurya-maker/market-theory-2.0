@@ -14,18 +14,29 @@ import {
   AlertTriangle,
   Info,
   Lightbulb,
-  Share2
+  Share2,
+  Bookmark as BookmarkIcon,
+  BookmarkCheck
 } from 'lucide-react';
 
 export const LessonDetailPage: React.FC = () => {
   const { lessonId } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
-  const { isLessonCompleted, toggleLessonCompleted } = useProgress();
+  const {
+    isLessonCompleted,
+    toggleLessonCompleted,
+    isBookmarked,
+    toggleBookmark,
+    setCurrentLesson
+  } = useProgress();
 
   const lesson = LESSONS.find(l => l.id === lessonId);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (lessonId) {
+      setCurrentLesson(lessonId);
+    }
   }, [lessonId]);
 
   if (!lesson) {
@@ -45,6 +56,7 @@ export const LessonDetailPage: React.FC = () => {
   }
 
   const completed = isLessonCompleted(lesson.id);
+  const bookmarked = isBookmarked(lesson.id);
   const prevLesson = lesson.prevLessonId ? LESSONS.find(l => l.id === lesson.prevLessonId) : null;
   const nextLesson = lesson.nextLessonId ? LESSONS.find(l => l.id === lesson.nextLessonId) : null;
 
@@ -84,8 +96,8 @@ export const LessonDetailPage: React.FC = () => {
           {lesson.shortDescription}
         </p>
 
-        {/* Mark as completed toggle button in header */}
-        <div className="pt-2 flex items-center gap-4">
+        {/* Actions row in header */}
+        <div className="pt-2 flex flex-wrap items-center gap-3">
           <button
             onClick={() => toggleLessonCompleted(lesson.id)}
             className={`px-5 py-2.5 rounded-xl font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
@@ -96,6 +108,22 @@ export const LessonDetailPage: React.FC = () => {
           >
             <CheckCircle2 className={`w-4 h-4 ${completed ? 'text-white' : 'text-slate-400'}`} />
             <span>{completed ? 'Lesson Completed' : 'Mark as Completed'}</span>
+          </button>
+
+          <button
+            onClick={() => toggleBookmark('lesson', lesson.id, lesson.title, `/learn/${lesson.id}`, lesson.difficulty)}
+            className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
+              bookmarked
+                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                : 'bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-dark-surface text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-dark-border'
+            }`}
+          >
+            {bookmarked ? (
+              <BookmarkCheck className="w-4 h-4 text-amber-500" />
+            ) : (
+              <BookmarkIcon className="w-4 h-4 text-slate-400" />
+            )}
+            <span>{bookmarked ? 'SAVED' : 'BOOKMARK'}</span>
           </button>
         </div>
       </header>
@@ -208,17 +236,36 @@ export const LessonDetailPage: React.FC = () => {
           </span>
         </div>
 
-        <button
-          onClick={() => toggleLessonCompleted(lesson.id)}
-          className={`w-full sm:w-auto px-6 py-3 rounded-xl font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
-            completed
-              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20'
-              : 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90'
-          }`}
-        >
-          <CheckCircle2 className="w-4 h-4" />
-          <span>{completed ? 'Completed ✓' : 'Mark Lesson as Completed'}</span>
-        </button>
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <button
+            onClick={() => toggleBookmark('lesson', lesson.id, lesson.title, `/learn/${lesson.id}`, lesson.difficulty)}
+            className={`p-3 rounded-xl border font-mono text-xs transition-colors flex items-center justify-center ${
+              bookmarked
+                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                : 'bg-white dark:bg-dark-card text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-border'
+            }`}
+            title={bookmarked ? 'Saved to Bookmarks' : 'Bookmark this Lesson'}
+            aria-label="Bookmark this lesson"
+          >
+            {bookmarked ? (
+              <BookmarkCheck className="w-4 h-4 text-amber-500" />
+            ) : (
+              <BookmarkIcon className="w-4 h-4" />
+            )}
+          </button>
+
+          <button
+            onClick={() => toggleLessonCompleted(lesson.id)}
+            className={`flex-1 sm:flex-initial px-6 py-3 rounded-xl font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+              completed
+                ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20'
+                : 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{completed ? 'Completed ✓' : 'Mark Lesson as Completed'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Next & Previous Lesson Navigation */}

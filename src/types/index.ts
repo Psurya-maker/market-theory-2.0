@@ -150,13 +150,49 @@ export interface SimulatorState {
   lastUpdated: string;
 }
 
+export interface UserProfile {
+  uid: string;
+  displayName: string | null;
+  email: string | null;
+  photoURL: string | null;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+export interface QuizAttempt {
+  attemptId: string;
+  quizId: string;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  completedAt: string;
+}
+
+export interface Bookmark {
+  id: string;
+  type: 'lesson' | 'term' | 'topic';
+  targetId: string;
+  title: string;
+  url: string;
+  category?: string;
+  createdAt: string;
+}
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'local_only' | 'error';
+
 export interface UserProgress {
   completedLessons: string[];
+  currentLesson: string;
+  lastVisitedLesson: string;
   quizScores: Record<string, {
     score: number;
     total: number;
     percentage: number;
     date: string;
   }>;
+  quizAttempts: QuizAttempt[];
   startedPaths: string[];
+  bookmarks: Bookmark[];
+  learningStreak: number;
+  updatedAt: string;
 }
