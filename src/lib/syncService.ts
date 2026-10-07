@@ -7,7 +7,7 @@ import {
   deleteDoc,
   writeBatch
 } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from './firebase';
+import { db, auth, isFirebaseConfigured } from './firebase';
 import {
   UserProfile,
   UserProgress,
@@ -21,7 +21,7 @@ import {
 // ==========================================
 
 export async function saveUserProfileToCloud(profile: UserProfile): Promise<void> {
-  if (!isFirebaseConfigured || !db) return;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== profile.uid) return;
   try {
     const userRef = doc(db, 'users', profile.uid);
     await setDoc(userRef, {
@@ -38,7 +38,7 @@ export async function saveUserProfileToCloud(profile: UserProfile): Promise<void
 }
 
 export async function getUserProfileFromCloud(uid: string): Promise<UserProfile | null> {
-  if (!isFirebaseConfigured || !db) return null;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
   try {
     const userRef = doc(db, 'users', uid);
     const snap = await getDoc(userRef);
@@ -56,7 +56,7 @@ export async function getUserProfileFromCloud(uid: string): Promise<UserProfile 
 // ==========================================
 
 export async function saveProgressToCloud(uid: string, progress: UserProgress): Promise<boolean> {
-  if (!isFirebaseConfigured || !db) return false;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return false;
   try {
     const progressRef = doc(db, 'users', uid, 'progress', 'main');
     await setDoc(progressRef, {
@@ -79,7 +79,7 @@ export async function saveProgressToCloud(uid: string, progress: UserProgress): 
 }
 
 export async function getProgressFromCloud(uid: string): Promise<Partial<UserProgress> | null> {
-  if (!isFirebaseConfigured || !db) return null;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
   try {
     const progressRef = doc(db, 'users', uid, 'progress', 'main');
     const snap = await getDoc(progressRef);
@@ -97,7 +97,7 @@ export async function getProgressFromCloud(uid: string): Promise<Partial<UserPro
 // ==========================================
 
 export async function saveQuizAttemptToCloud(uid: string, attempt: QuizAttempt): Promise<void> {
-  if (!isFirebaseConfigured || !db) return;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
   try {
     const attemptRef = doc(db, 'users', uid, 'quizAttempts', attempt.attemptId);
     await setDoc(attemptRef, attempt, { merge: true });
@@ -107,7 +107,7 @@ export async function saveQuizAttemptToCloud(uid: string, attempt: QuizAttempt):
 }
 
 export async function getQuizAttemptsFromCloud(uid: string): Promise<QuizAttempt[]> {
-  if (!isFirebaseConfigured || !db) return [];
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return [];
   try {
     const attemptsColl = collection(db, 'users', uid, 'quizAttempts');
     const snap = await getDocs(attemptsColl);
@@ -123,7 +123,7 @@ export async function getQuizAttemptsFromCloud(uid: string): Promise<QuizAttempt
 // ==========================================
 
 export async function saveBookmarkToCloud(uid: string, bookmark: Bookmark): Promise<void> {
-  if (!isFirebaseConfigured || !db) return;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
   try {
     const bRef = doc(db, 'users', uid, 'bookmarks', bookmark.id);
     await setDoc(bRef, bookmark, { merge: true });
@@ -133,7 +133,7 @@ export async function saveBookmarkToCloud(uid: string, bookmark: Bookmark): Prom
 }
 
 export async function removeBookmarkFromCloud(uid: string, bookmarkId: string): Promise<void> {
-  if (!isFirebaseConfigured || !db) return;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
   try {
     const bRef = doc(db, 'users', uid, 'bookmarks', bookmarkId);
     await deleteDoc(bRef);
@@ -147,7 +147,7 @@ export async function removeBookmarkFromCloud(uid: string, bookmarkId: string): 
 // ==========================================
 
 export async function saveSimulatorToCloud(uid: string, simulator: SimulatorState): Promise<boolean> {
-  if (!isFirebaseConfigured || !db) return false;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return false;
   try {
     const simRef = doc(db, 'users', uid, 'simulator', 'main');
     await setDoc(simRef, {
@@ -166,7 +166,7 @@ export async function saveSimulatorToCloud(uid: string, simulator: SimulatorStat
 }
 
 export async function getSimulatorFromCloud(uid: string): Promise<SimulatorState | null> {
-  if (!isFirebaseConfigured || !db) return null;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
   try {
     const simRef = doc(db, 'users', uid, 'simulator', 'main');
     const snap = await getDoc(simRef);
@@ -184,7 +184,7 @@ export async function getSimulatorFromCloud(uid: string): Promise<SimulatorState
 // ==========================================
 
 export async function deleteUserDataFromCloud(uid: string): Promise<void> {
-  if (!isFirebaseConfigured || !db) return;
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
   try {
     // Delete subcollections docs
     const progressRef = doc(db, 'users', uid, 'progress', 'main');

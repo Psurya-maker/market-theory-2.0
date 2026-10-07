@@ -7,7 +7,9 @@ import {
   saveProgressToCloud,
   getProgressFromCloud,
   mergeUserProgress,
-  saveQuizAttemptToCloud
+  saveQuizAttemptToCloud,
+  saveBookmarkToCloud,
+  removeBookmarkFromCloud
 } from '../lib/syncService';
 
 const PROGRESS_STORAGE_KEY = 'market_theory_user_progress_v2';
@@ -249,12 +251,16 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     url: string,
     category?: string
   ) => {
+    const currentUid = (user as any)?.uid;
     setProgress(prev => {
       const existing = (prev.bookmarks || []).find(b => b.targetId === targetId);
       let updatedBookmarks: Bookmark[];
 
       if (existing) {
         updatedBookmarks = prev.bookmarks.filter(b => b.targetId !== targetId);
+        if (isAuthenticated && currentUid) {
+          removeBookmarkFromCloud(currentUid, existing.id);
+        }
       } else {
         const newBookmark: Bookmark = {
           id: `bm_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -266,6 +272,9 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           createdAt: new Date().toISOString()
         };
         updatedBookmarks = [newBookmark, ...(prev.bookmarks || [])];
+        if (isAuthenticated && currentUid) {
+          saveBookmarkToCloud(currentUid, newBookmark);
+        }
       }
 
       const updated: UserProgress = {
@@ -284,6 +293,10 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const removeBookmark = (bookmarkId: string) => {
+    const currentUid = (user as any)?.uid;
+    if (isAuthenticated && currentUid) {
+      removeBookmarkFromCloud(currentUid, bookmarkId);
+    }
     setProgress(prev => {
       const updatedBookmarks = (prev.bookmarks || []).filter(b => b.id !== bookmarkId);
       const updated: UserProgress = {

@@ -130,6 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isFirebaseConfigured && auth) {
       try {
         const cred = await signInWithEmailAndPassword(auth, email, pass);
+        setUser(cred.user);
         const profile: UserProfile = {
           uid: cred.user.uid,
           displayName: cred.user.displayName || email.split('@')[0],
@@ -189,6 +190,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isFirebaseConfigured && auth) {
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        setUser(cred.user);
         if (name && cred.user) {
           await updateProfile(cred.user, { displayName: name });
         }
@@ -263,6 +265,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isFirebaseConfigured && auth && googleProvider) {
       try {
         const res = await signInWithPopup(auth, googleProvider);
+        setUser(res.user);
         const profile: UserProfile = {
           uid: res.user.uid,
           displayName: res.user.displayName || 'Google Learner',
@@ -303,6 +306,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await signOut(auth);
     }
     localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
+    localStorage.removeItem('market_theory_user_progress_v2');
+    localStorage.removeItem('market_theory_simulator_state_v2');
+    localStorage.removeItem('market_theory_sim_quotes');
     setUser(null);
     setUserProfile(null);
     setLoading(false);
