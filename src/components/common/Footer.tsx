@@ -4,28 +4,28 @@ import { ShieldCheck, BookOpen, Terminal, HelpCircle, Layers, Info } from 'lucid
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="w-full bg-slate-900 text-slate-300 dark:bg-[#05080E] dark:text-slate-400 border-t border-slate-800 dark:border-dark-border mt-20 transition-colors">
+    <footer className="w-full bg-[#060B14] text-slate-300 border-t border-[#1C3054] mt-20 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 mb-12">
           {/* Brand Column */}
           <div className="lg:col-span-2 space-y-4">
             <Link to="/" className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-dark-card border border-emerald-500/30 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-navy-900 border border-gold-500/30 flex items-center justify-center">
                 <div className="flex items-end gap-1 px-1">
-                  <div className="w-1 h-3 bg-slate-400 rounded-sm"></div>
-                  <div className="w-1.5 h-5 bg-emerald-500 rounded-sm"></div>
-                  <div className="w-1 h-3 bg-amber-400 rounded-sm"></div>
+                  <div className="w-1 h-3 bg-slate-400 rounded-xs"></div>
+                  <div className="w-1.5 h-4.5 bg-emerald-500 rounded-xs"></div>
+                  <div className="w-1 h-3 bg-gold-400 rounded-xs"></div>
                 </div>
               </div>
-              <span className="font-extrabold text-lg tracking-wider text-white uppercase font-sans">
-                Market <span className="text-emerald-500 font-black">Theory</span>
+              <span className="font-serif font-bold text-lg tracking-tight text-white">
+                MARKET <span className="text-emerald-400 font-serif italic">THEORY</span>
               </span>
             </Link>
-            <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
-              Understand the Market. Master the Concepts. A clean, independent educational platform dedicated to teaching foundational financial theory, technical analysis, and risk disciplines.
+            <p className="text-xs sm:text-sm text-slate-400 max-w-sm leading-relaxed font-sans">
+              Disciplined financial education. A clean, rigorous academic platform dedicated to teaching foundational financial theory, technical analysis, and risk disciplines.
             </p>
             <div className="pt-2 flex items-center gap-2 text-xs font-mono text-emerald-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>100% Educational · No Real-Money Brokerage</span>
             </div>
           </div>

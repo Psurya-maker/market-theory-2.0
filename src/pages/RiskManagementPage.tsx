@@ -49,15 +49,15 @@ export const RiskManagementPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
       {/* Header */}
-      <div className="space-y-4 max-w-3xl">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold uppercase tracking-wider">
+      <div className="space-y-3 max-w-3xl pb-2 border-b border-[#E8E2D5] dark:border-dark-border/80">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-mono font-bold uppercase tracking-wider">
           <ShieldAlert className="w-3.5 h-3.5" />
           CAPITAL PRESERVATION PHILOSOPHY
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white font-sans uppercase">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
           Risk Management & Sizing
         </h1>
-        <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
           Financial survival precedes financial returns. Master mathematical loss asymmetry, risk-to-reward mechanics, systematic position sizing, and psychological emotional firewalls.
         </p>
       </div>
@@ -65,12 +65,12 @@ export const RiskManagementPage: React.FC = () => {
       <DisclaimerBanner variant="subtle" />
 
       {/* 1. MATHEMATICAL ASYMMETRY OF LOSSES */}
-      <section className="p-6 md:p-8 rounded-3xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm space-y-6">
+      <section className="p-6 md:p-8 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-6">
         <div>
           <span className="text-xs font-mono uppercase tracking-widest text-rose-500 font-bold block mb-1">
             Core Mathematical Law
           </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-sans">
+          <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white">
             The Asymmetry of Financial Drawdowns
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">

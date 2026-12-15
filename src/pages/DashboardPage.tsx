@@ -22,7 +22,9 @@ import {
   Layers,
   ShieldCheck,
   Cloud,
-  RefreshCw
+  RefreshCw,
+  Sparkles,
+  GraduationCap
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
@@ -57,40 +59,40 @@ export const DashboardPage: React.FC = () => {
   const journeyLevels = [
     {
       level: 1,
-      name: 'Market Fundamentals & Architecture',
-      description: 'Exchange mechanics, order books, indices, and IPOs.',
+      name: 'Market Foundations & Exchange Architecture',
+      description: 'Exchange mechanics, double auction clearing, order books, and indices.',
       completed: level1Progress.completed === level1Progress.total,
-      progressText: `${level1Progress.completed} / ${level1Progress.total} Lessons`,
+      progressText: `${level1Progress.completed} / ${level1Progress.total} Chapters`,
       url: '/fundamentals'
     },
     {
       level: 2,
       name: 'Technical Analysis Lab',
-      description: 'Japanese candlesticks, moving averages, RSI, and MACD.',
+      description: 'Japanese candlesticks, moving averages (SMA/EMA), RSI, and MACD.',
       completed: level2Progress.completed === level2Progress.total,
-      progressText: `${level2Progress.completed} / ${level2Progress.total} Lessons`,
+      progressText: `${level2Progress.completed} / ${level2Progress.total} Chapters`,
       url: '/technical-analysis'
     },
     {
       level: 3,
-      name: 'Fundamental Business Analysis',
-      description: '3-statement accounting, P/E multiples, and ROE forensics.',
+      name: 'Fundamental Business Analysis & Valuation',
+      description: '3-statement accounting, P/E multiples, EV/EBITDA, and ROE forensics.',
       completed: level3Progress.completed === level3Progress.total,
-      progressText: `${level3Progress.completed} / ${level3Progress.total} Lessons`,
+      progressText: `${level3Progress.completed} / ${level3Progress.total} Chapters`,
       url: '/fundamental-analysis'
     },
     {
       level: 4,
-      name: 'Risk Management & Asymmetry',
-      description: 'Capital preservation, 1% position sizing, and loss asymmetry.',
+      name: 'Risk Asymmetry & Position Discipline',
+      description: 'Capital preservation, 1% position sizing, and non-linear loss mathematics.',
       completed: level4Done,
       progressText: level4Done ? 'Mastered' : 'In Progress',
       url: '/risk-management'
     },
     {
       level: 5,
-      name: 'Practical Application & Simulation',
-      description: 'Paper portfolio execution and virtual allocation management.',
+      name: 'Practical Application & Paper Simulation',
+      description: 'Paper portfolio execution and virtual ₹1,00,000 allocation management.',
       completed: level5Done,
       progressText: `${simState.transactions.length} Paper Trades`,
       url: '/simulator'
@@ -98,154 +100,154 @@ export const DashboardPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       {/* 1. WELCOME HEADER & SYNC BADGE */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
-        <div className="space-y-3 max-w-2xl">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2 border-b border-[#E8E2D5] dark:border-dark-border/80">
+        <div className="space-y-2 max-w-2xl">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono uppercase tracking-widest text-emerald-500 font-bold">
-              PERSONAL DASHBOARD
+            <span className="text-xs font-mono uppercase tracking-widest text-emerald-700 dark:text-emerald-400 font-bold">
+              ACADEMIC LEARNING RECORD
             </span>
             {syncStatus === 'synced' ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                 <CheckCircle2 className="w-3 h-3" />
-                Synced with Cloud
+                Cloud Synchronized
               </span>
             ) : syncStatus === 'syncing' ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-500 border border-blue-500/20">
                 <RefreshCw className="w-3 h-3 animate-spin" />
                 Syncing...
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-200 dark:bg-dark-card text-slate-500 border border-slate-300 dark:border-dark-border">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-paper-100 dark:bg-dark-surface text-slate-500 border border-[#E8E2D5] dark:border-dark-border">
                 Saved Locally
               </span>
             )}
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white font-sans uppercase">
-            WELCOME BACK, {displayName}
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
+            Welcome, {displayName}
           </h1>
 
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-            Track your multi-device educational journey, review quiz scores, access saved bookmarks, and monitor your paper portfolio.
+            Your real academic learning progress, verified quiz records, saved bookmarks, and paper trading portfolio. All statistics reflect actual user activity.
           </p>
         </div>
 
         <Link
           to="/profile"
-          className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-dark-surface border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 font-mono text-xs font-bold transition-colors self-start"
+          className="px-4 py-2 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-slate-700 dark:text-slate-200 font-mono text-xs font-bold transition-colors self-start"
         >
-          View Profile Settings
+          Profile Settings
         </Link>
       </div>
 
       {/* 2. CONTINUE LEARNING HERO CARD */}
-      <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 dark:from-[#0E1524] dark:via-[#0C121E] dark:to-[#080C14] border border-slate-800 dark:border-dark-border p-6 md:p-8 text-white relative overflow-hidden shadow-xl">
+      <div className="rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-6 md:p-8 shadow-editorial">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-4 max-w-2xl">
-            <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 font-bold">
+            <div className="flex items-center gap-2 text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold">
               <Zap className="w-4 h-4" />
-              <span>CONTINUE LEARNING</span>
+              <span>CONTINUE YOUR CURRICULUM</span>
             </div>
 
             <div>
               <span className="text-xs font-mono text-slate-400 uppercase tracking-widest block mb-1">
-                Active Topic
+                Active Chapter
               </span>
-              <h2 className="text-2xl sm:text-3xl font-bold font-sans">
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 dark:text-white">
                 {currentLessonData.title}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300 mt-2 line-clamp-2">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-2 line-clamp-2 font-sans">
                 {currentLessonData.shortDescription}
               </p>
             </div>
 
             {/* Micro Progress Bar */}
             <div className="space-y-1.5 pt-2 max-w-md">
-              <div className="flex justify-between text-xs font-mono text-slate-400">
-                <span>Overall Progress:</span>
-                <span className="text-emerald-400 font-bold">
-                  {completedLessonsCount} of {totalLessons} Lessons ({overallLessonPercentage}%)
+              <div className="flex justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
+                <span>Overall Syllabus:</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                  {completedLessonsCount} of {totalLessons} Chapters ({overallLessonPercentage}%)
                 </span>
               </div>
-              <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div className="w-full h-2 bg-slate-200 dark:bg-dark-surface rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                  className="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full transition-all duration-300"
                   style={{ width: `${overallLessonPercentage}%` }}
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex items-center lg:self-center shrink-0">
+          <div className="flex items-center lg:self-center shrink-0 font-mono text-xs">
             <Link
               to={`/learn/${currentLessonData.id}`}
-              className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-mono font-bold text-sm uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-3"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold uppercase tracking-wider transition-all shadow-editorial flex items-center justify-center gap-2"
             >
-              <span>CONTINUE →</span>
+              <span>Resume Reading →</span>
             </Link>
           </div>
         </div>
       </div>
 
-      {/* 3. CORE STATS HUD */}
+      {/* 3. CORE STATS HUD (AUTHENTIC SAVED DATA) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono">
-        <div className="p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm space-y-2">
+        <div className="p-5 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>CURRICULUM DONE</span>
-            <BookOpen className="w-4 h-4 text-emerald-500" />
+            <BookOpen className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">
+          <div className="text-3xl font-bold text-slate-900 dark:text-white">
             {completedLessonsCount} / {totalLessons}
           </div>
-          <span className="text-[11px] text-slate-400 block pt-1">{overallLessonPercentage}% completed</span>
+          <span className="text-[11px] text-slate-400 block pt-1">{overallLessonPercentage}% verified complete</span>
         </div>
 
-        <div className="p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm space-y-2">
+        <div className="p-5 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>AVERAGE QUIZ ACCURACY</span>
-            <Award className="w-4 h-4 text-amber-500" />
+            <span>AVERAGE ACCURACY</span>
+            <Award className="w-4 h-4 text-gold-500" />
           </div>
-          <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+          <div className="text-3xl font-bold text-emerald-700 dark:text-emerald-400">
             {averageQuizScore}%
           </div>
-          <span className="text-[11px] text-slate-400 block pt-1">Across {quizzesTakenCount} quizzes taken</span>
+          <span className="text-[11px] text-slate-400 block pt-1">Across {quizzesTakenCount} quiz attempts</span>
         </div>
 
-        <div className="p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm space-y-2">
+        <div className="p-5 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>SAVED BOOKMARKS</span>
             <Bookmark className="w-4 h-4 text-blue-500" />
           </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">
+          <div className="text-3xl font-bold text-slate-900 dark:text-white">
             {bookmarks.length}
           </div>
-          <span className="text-[11px] text-slate-400 block pt-1">Quick-access topics</span>
+          <span className="text-[11px] text-slate-400 block pt-1">Quick-reference chapters</span>
         </div>
 
-        <div className="p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm space-y-2">
+        <div className="p-5 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>VIRTUAL PORTFOLIO</span>
-            <Terminal className="w-4 h-4 text-purple-500" />
+            <Terminal className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white truncate">
+          <div className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
             ₹{totalPortfolioValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           </div>
-          <span className="text-[11px] text-slate-400 block pt-2">
-            {simState.transactions.length} Simulated Trades
+          <span className="text-[11px] text-slate-400 block pt-1">
+            {simState.transactions.length} Paper Trades logged
           </span>
         </div>
       </div>
 
       {/* 4. TABS: LEARNING JOURNEY | BOOKMARKS | QUIZ HISTORY */}
       <div className="space-y-6">
-        <div className="flex items-center gap-3 border-b border-slate-200 dark:border-dark-border pb-2 text-xs font-mono">
+        <div className="flex items-center gap-4 border-b border-[#E8E2D5] dark:border-dark-border pb-2 text-xs font-mono">
           <button
             onClick={() => setActiveTab('journey')}
             className={`pb-2 px-1 font-bold uppercase transition-all ${
               activeTab === 'journey'
-                ? 'border-b-2 border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                ? 'border-b-2 border-emerald-700 dark:border-emerald-400 text-emerald-700 dark:text-emerald-400'
                 : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -256,58 +258,58 @@ export const DashboardPage: React.FC = () => {
             onClick={() => setActiveTab('bookmarks')}
             className={`pb-2 px-1 font-bold uppercase transition-all ${
               activeTab === 'bookmarks'
-                ? 'border-b-2 border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                ? 'border-b-2 border-emerald-700 dark:border-emerald-400 text-emerald-700 dark:text-emerald-400'
                 : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            Bookmarks ({bookmarks.length})
+            Saved Bookmarks ({bookmarks.length})
           </button>
 
           <button
             onClick={() => setActiveTab('quizzes')}
             className={`pb-2 px-1 font-bold uppercase transition-all ${
               activeTab === 'quizzes'
-                ? 'border-b-2 border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                ? 'border-b-2 border-emerald-700 dark:border-emerald-400 text-emerald-700 dark:text-emerald-400'
                 : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            Quiz History ({progress.quizAttempts?.length || 0})
+            Quiz Performance ({progress.quizAttempts?.length || 0})
           </button>
         </div>
 
         {/* TAB CONTENT 1: LEARNING JOURNEY */}
         {activeTab === 'journey' && (
           <div className="space-y-4">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Your 5-stage conceptual progression. Content is never artificially locked—progress freely at your own pace.
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-sans">
+              Your 5-stage conceptual progression across foundational microstructure, chart indicators, and risk management.
             </p>
 
             <div className="space-y-3">
               {journeyLevels.map(lvl => (
                 <div
                   key={lvl.level}
-                  className="p-5 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+                  className="p-5 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-editorial"
                 >
                   <div className="flex items-start gap-4">
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-mono font-bold text-xs ${
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 font-mono font-bold text-xs ${
                         lvl.completed
-                          ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30'
-                          : 'bg-slate-100 dark:bg-dark-surface text-slate-400 border border-slate-200 dark:border-dark-border'
+                          ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
+                          : 'bg-paper-100 dark:bg-dark-surface text-slate-400 border border-[#E8E2D5] dark:border-dark-border'
                       }`}
                     >
                       {lvl.completed ? '✓' : `L${lvl.level}`}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-sm text-slate-900 dark:text-white font-sans">
+                        <h4 className="font-serif font-bold text-sm text-slate-900 dark:text-white">
                           {lvl.name}
                         </h4>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-dark-surface text-slate-500 dark:text-slate-400">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-paper-100 dark:bg-dark-surface text-slate-500 dark:text-slate-400">
                           {lvl.progressText}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-sans mt-1">
                         {lvl.description}
                       </p>
                     </div>
@@ -315,9 +317,9 @@ export const DashboardPage: React.FC = () => {
 
                   <Link
                     to={lvl.url}
-                    className="self-end sm:self-center px-4 py-2 rounded-xl bg-slate-100 dark:bg-dark-surface hover:bg-slate-200 dark:hover:bg-dark-card text-slate-700 dark:text-slate-300 font-mono text-xs font-bold flex items-center gap-1.5 transition-colors border border-slate-200 dark:border-dark-border shrink-0"
+                    className="self-end sm:self-center px-3.5 py-1.5 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-300 font-mono text-xs font-semibold flex items-center gap-1.5 transition-colors border border-[#E8E2D5] dark:border-dark-border shrink-0"
                   >
-                    <span>Explore Section</span>
+                    <span>Launch Phase</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -330,11 +332,11 @@ export const DashboardPage: React.FC = () => {
         {activeTab === 'bookmarks' && (
           <div className="space-y-4">
             {bookmarks.length === 0 ? (
-              <div className="p-12 text-center rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border space-y-2">
+              <div className="p-10 text-center rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border space-y-2 shadow-editorial">
                 <Bookmark className="w-8 h-8 text-slate-400 mx-auto" />
-                <h4 className="font-bold text-slate-900 dark:text-white text-sm">No Bookmarks Saved Yet</h4>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Click the "Bookmark" icon on any lesson chapter or glossary term to pin it here for quick access.
+                <h4 className="font-serif font-bold text-slate-900 dark:text-white text-sm">No Bookmarks Saved Yet</h4>
+                <p className="text-xs text-slate-500 font-sans max-w-sm mx-auto">
+                  Click the "Bookmark" icon on any lesson chapter to save it here for rapid study reference.
                 </p>
               </div>
             ) : (
@@ -342,13 +344,13 @@ export const DashboardPage: React.FC = () => {
                 {bookmarks.map(bm => (
                   <div
                     key={bm.id}
-                    className="p-5 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border flex items-center justify-between gap-4 shadow-sm"
+                    className="p-4 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border flex items-center justify-between gap-4 shadow-editorial"
                   >
                     <div className="min-w-0 space-y-1">
-                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold">
                         {bm.type}
                       </span>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white font-sans truncate">
+                      <h4 className="font-serif font-bold text-sm text-slate-900 dark:text-white truncate">
                         {bm.title}
                       </h4>
                       <div className="text-[10px] font-mono text-slate-400">
@@ -356,17 +358,17 @@ export const DashboardPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
                       <Link
                         to={bm.url}
-                        className="p-2 rounded-xl bg-slate-100 dark:bg-dark-surface hover:bg-slate-200 dark:hover:bg-dark-card text-slate-700 dark:text-slate-300 transition-colors"
+                        className="p-2 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card text-slate-700 dark:text-slate-300 border border-[#E8E2D5] dark:border-dark-border transition-colors"
                         title="Open Resource"
                       >
                         <ExternalLink className="w-4 h-4" />
                       </Link>
                       <button
                         onClick={() => removeBookmark(bm.id)}
-                        className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition-colors"
+                        className="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/20 transition-colors"
                         title="Remove Bookmark"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -383,26 +385,26 @@ export const DashboardPage: React.FC = () => {
         {activeTab === 'quizzes' && (
           <div className="space-y-4">
             {(!progress.quizAttempts || progress.quizAttempts.length === 0) ? (
-              <div className="p-12 text-center rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border space-y-2">
-                <Award className="w-8 h-8 text-slate-400 mx-auto" />
-                <h4 className="font-bold text-slate-900 dark:text-white text-sm">No Quiz Attempts Recorded</h4>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Take a quiz in the Quiz Center to record your attempt scores and test accuracy.
+              <div className="p-10 text-center rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border space-y-2 shadow-editorial">
+                <GraduationCap className="w-8 h-8 text-slate-400 mx-auto" />
+                <h4 className="font-serif font-bold text-slate-900 dark:text-white text-sm">No Quiz Attempts Recorded</h4>
+                <p className="text-xs text-slate-500 font-sans max-w-sm mx-auto">
+                  Take an assessment in the Quiz Center to record your attempt scores and verify your theoretical accuracy.
                 </p>
-                <div className="pt-2">
+                <div className="pt-2 font-mono text-xs">
                   <Link
                     to="/quizzes"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 text-white font-mono text-xs font-bold uppercase tracking-wider"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold uppercase tracking-wider"
                   >
-                    <span>Explore Quizzes</span>
+                    <span>Open Quiz Center</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card">
+              <div className="overflow-x-auto rounded-xl border border-[#E8E2D5] dark:border-dark-border bg-white dark:bg-dark-card shadow-editorial">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-50 dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border text-slate-500">
+                  <thead className="bg-paper-50 dark:bg-dark-surface border-b border-[#E8E2D5] dark:border-dark-border text-slate-500">
                     <tr>
                       <th className="py-3 px-4 font-semibold">Quiz Title</th>
                       <th className="py-3 px-4 font-semibold text-right">Score</th>
@@ -411,18 +413,18 @@ export const DashboardPage: React.FC = () => {
                       <th className="py-3 px-4 font-semibold text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
+                  <tbody className="divide-y divide-[#E8E2D5] dark:divide-dark-border/40">
                     {progress.quizAttempts.map(att => {
                       const quizInfo = QUIZZES.find(q => q.id === att.quizId);
                       return (
-                        <tr key={att.attemptId} className="hover:bg-slate-50 dark:hover:bg-dark-surface/50">
-                          <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        <tr key={att.attemptId} className="hover:bg-paper-50 dark:hover:bg-dark-surface/50">
+                          <td className="py-3 px-4 font-bold text-slate-900 dark:text-white font-sans">
                             {quizInfo ? quizInfo.title : att.quizId}
                           </td>
                           <td className="py-3 px-4 text-right font-bold text-slate-700 dark:text-slate-300">
                             {att.score} / {att.totalQuestions}
                           </td>
-                          <td className="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">
+                          <td className="py-3 px-4 text-right font-bold text-emerald-700 dark:text-emerald-400">
                             {att.percentage}%
                           </td>
                           <td className="py-3 px-4 text-right text-slate-400">
@@ -431,7 +433,7 @@ export const DashboardPage: React.FC = () => {
                           <td className="py-3 px-4 text-right">
                             <Link
                               to={`/quizzes/${att.quizId}`}
-                              className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                              className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
                             >
                               Retake
                             </Link>

@@ -17,9 +17,9 @@ export const PortfolioAllocationChart: React.FC<PortfolioAllocationChartProps> =
   totalValue
 }) => {
   return (
-    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-6 shadow-sm flex flex-col justify-between">
+    <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-6 shadow-editorial flex flex-col justify-between">
       <div>
-        <h4 className="text-sm font-bold text-slate-900 dark:text-white font-mono uppercase tracking-wider mb-1">
+        <h4 className="text-base font-serif font-bold text-slate-900 dark:text-white mb-0.5">
           Asset Allocation
         </h4>
         <p className="text-xs text-slate-500 dark:text-slate-400">

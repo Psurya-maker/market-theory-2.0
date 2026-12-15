@@ -10,16 +10,16 @@ export const TransactionHistoryTable: React.FC<TransactionHistoryTableProps> = (
 }) => {
   if (transactions.length === 0) {
     return (
-      <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-6 text-center text-xs font-mono text-slate-400">
+      <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-6 text-center text-xs font-mono text-slate-400 shadow-editorial">
         No simulated transactions executed yet.
       </div>
     );
   }
 
   return (
-    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shadow-sm">
-      <div className="px-6 py-4 border-b border-slate-200 dark:border-dark-border flex items-center justify-between">
-        <h4 className="font-bold font-mono text-sm uppercase text-slate-900 dark:text-white">
+    <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border overflow-hidden shadow-editorial">
+      <div className="px-6 py-4 border-b border-[#E8E2D5] dark:border-dark-border flex items-center justify-between">
+        <h4 className="font-serif font-bold text-base text-slate-900 dark:text-white">
           Simulated Trade Log ({transactions.length})
         </h4>
         <span className="text-[11px] font-mono text-slate-400">Chronological Audit Record</span>
@@ -27,7 +27,7 @@ export const TransactionHistoryTable: React.FC<TransactionHistoryTableProps> = (
 
       <div className="overflow-x-auto max-h-72">
         <table className="w-full text-left text-xs font-mono">
-          <thead className="bg-slate-50 dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-400 sticky top-0">
+          <thead className="bg-paper-50 dark:bg-dark-surface border-b border-[#E8E2D5] dark:border-dark-border text-slate-500 dark:text-slate-400 sticky top-0">
             <tr>
               <th className="py-2.5 px-4 font-semibold">Timestamp</th>
               <th className="py-2.5 px-4 font-semibold">Action</th>

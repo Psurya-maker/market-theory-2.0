@@ -20,7 +20,7 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, index }) => {
   return (
     <Link
       to={`/learn/${lesson.id}`}
-      className="group relative flex flex-col justify-between p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-500/50 dark:hover:border-emerald-500/50 shadow-sm hover:shadow-glow-emerald/10 transition-all duration-200"
+      className="group relative flex flex-col justify-between p-6 rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 dark:hover:border-emerald-500/40 shadow-editorial hover:shadow-editorial-lg transition-all duration-200"
     >
       <div>
         <div className="flex items-center justify-between gap-2 mb-3">
@@ -34,7 +34,7 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, index }) => {
           </div>
 
           {completed ? (
-            <span className="flex items-center gap-1 text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/30">
+            <span className="flex items-center gap-1 text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/30">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Completed
             </span>
@@ -46,17 +46,17 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, index }) => {
           )}
         </div>
 
-        <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors font-sans line-clamp-1">
+        <h3 className="text-base sm:text-lg font-serif font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors line-clamp-1">
           {lesson.title}
         </h3>
 
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2 leading-relaxed">
+        <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 line-clamp-2 leading-relaxed font-sans">
           {lesson.shortDescription}
         </p>
       </div>
 
-      <div className="mt-5 pt-4 border-t border-slate-100 dark:border-dark-border/60 flex items-center justify-between text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-        <span>{completed ? 'Review Lesson' : 'Start Reading'}</span>
+      <div className="mt-5 pt-4 border-t border-[#E8E2D5] dark:border-dark-border/60 flex items-center justify-between text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold">
+        <span>{completed ? 'Review Chapter' : 'Read Chapter'}</span>
         <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
       </div>
     </Link>

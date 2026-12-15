@@ -25,36 +25,36 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
 }) => {
   if (holdings.length === 0) {
     return (
-      <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-8 text-center space-y-3">
-        <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-dark-surface mx-auto flex items-center justify-center text-slate-400 font-mono text-lg font-bold">
+      <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-8 text-center space-y-3 shadow-editorial">
+        <div className="w-12 h-12 rounded-lg bg-paper-100 dark:bg-dark-surface mx-auto flex items-center justify-center text-slate-400 font-mono text-lg font-bold border border-[#E8E2D5] dark:border-dark-border">
           0
         </div>
-        <h4 className="font-bold text-slate-900 dark:text-white">
+        <h4 className="font-serif font-bold text-slate-900 dark:text-white">
           No Simulated Holdings Yet
         </h4>
-        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-          Explore the simulated stock universe below and click "Buy" on any fictional company to build your educational portfolio.
+        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-sans">
+          Explore the fictional corporate universe below and click "Buy" on any company to build your educational portfolio.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shadow-sm">
-      <div className="px-6 py-4 border-b border-slate-200 dark:border-dark-border flex items-center justify-between">
+    <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border overflow-hidden shadow-editorial">
+      <div className="px-6 py-4 border-b border-[#E8E2D5] dark:border-dark-border flex items-center justify-between">
         <div>
-          <h4 className="font-bold font-mono text-sm uppercase text-slate-900 dark:text-white">
+          <h4 className="font-serif font-bold text-base text-slate-900 dark:text-white">
             Simulated Holdings ({holdings.length})
           </h4>
           <span className="text-[11px] text-slate-400 font-mono">
-            Unrealized gains and positions update with simulated ticks
+            Unrealized gains and positions calculated from simulated price ticks
           </span>
         </div>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs font-mono">
-          <thead className="bg-slate-50 dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-400">
+          <thead className="bg-paper-50 dark:bg-dark-surface border-b border-[#E8E2D5] dark:border-dark-border text-slate-500 dark:text-slate-400">
             <tr>
               <th className="py-3 px-4 font-semibold">Instrument</th>
               <th className="py-3 px-4 font-semibold text-right">Shares</th>

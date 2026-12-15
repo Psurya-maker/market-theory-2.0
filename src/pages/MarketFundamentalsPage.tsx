@@ -25,31 +25,31 @@ export const MarketFundamentalsPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Header */}
-      <div className="space-y-4 max-w-3xl">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-bold uppercase tracking-wider">
+      <div className="space-y-3 max-w-3xl pb-2 border-b border-[#E8E2D5] dark:border-dark-border/80">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-bold uppercase tracking-wider">
           <BarChart2 className="w-3.5 h-3.5" />
           EXCHANGE ARCHITECTURE & MECHANICS
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white font-sans uppercase">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
           Market Fundamentals
         </h1>
-        <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
           Uncover the electronic infrastructure powering global exchanges: order book matching engines, the bid-ask spread, institutional market participants, and market capitalization classifications.
         </p>
       </div>
 
       {/* INTERACTIVE COMPONENT: Electronic Order Book & Bid-Ask Spread */}
-      <section className="p-6 md:p-8 rounded-3xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border">
+      <section className="p-6 md:p-8 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border">
           <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white font-sans">
+            <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white">
               Interactive Limit Order Book (LOB) Simulator
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-sans">
               Adjust the liquidity slider to observe how order depth influences the Bid-Ask spread.
             </p>
           </div>
-          <span className="text-xs font-mono px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 self-start">
+          <span className="text-xs font-mono px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 self-start">
             Price-Time Priority Engine
           </span>
         </div>

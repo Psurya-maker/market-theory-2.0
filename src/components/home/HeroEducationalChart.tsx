@@ -31,18 +31,18 @@ export const HeroEducationalChart: React.FC = () => {
   const [showSupportZone, setShowSupportZone] = useState(true);
 
   return (
-    <div className="w-full rounded-2xl bg-white dark:bg-[#0E1524] border border-slate-200 dark:border-dark-border shadow-xl p-4 md:p-6 transition-all">
+    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial p-4 md:p-6 transition-all">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-dark-border/60">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#E8E2D5] dark:border-dark-border/60">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <span className="font-mono font-bold text-sm text-slate-800 dark:text-slate-100">
-              NIFTY SAMPLE INDEX
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+            <span className="font-mono font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">
+              SAMPLE INDEX OHLC
             </span>
           </div>
-          <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            +1.46% (SAMPLE)
+          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+            +1.46% (SESSION)
           </span>
         </div>
 
@@ -52,33 +52,33 @@ export const HeroEducationalChart: React.FC = () => {
             onClick={() => setShowSMA(!showSMA)}
             className={`px-2.5 py-1 rounded transition-colors ${
               showSMA
-                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
-                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 bg-slate-100 dark:bg-dark-card'
+                ? 'bg-gold-500/15 text-gold-700 dark:text-gold-400 border border-gold-500/30 font-bold'
+                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 bg-paper-100 dark:bg-dark-surface'
             }`}
           >
-            {showSMA ? '✓ SMA (20)' : '+ SMA (20)'}
+            {showSMA ? '✓ SMA(20)' : '+ SMA(20)'}
           </button>
           <button
             onClick={() => setShowSupportZone(!showSupportZone)}
             className={`px-2.5 py-1 rounded transition-colors ${
               showSupportZone
-                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 bg-slate-100 dark:bg-dark-card'
+                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-bold'
+                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 bg-paper-100 dark:bg-dark-surface'
             }`}
           >
-            {showSupportZone ? '✓ S&R Zones' : '+ S&R Zones'}
+            {showSupportZone ? '✓ S&R Floor' : '+ S&R Floor'}
           </button>
         </div>
       </div>
 
       {/* Chart Canvas */}
-      <div className="h-64 sm:h-72 w-full">
+      <div className="h-64 sm:h-72 w-full font-mono">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={SAMPLE_HERO_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="emeraldGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10B981" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
+                <stop offset="5%" stopColor="#059669" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="#059669" stopOpacity={0.0} />
               </linearGradient>
             </defs>
             <XAxis
@@ -86,7 +86,7 @@ export const HeroEducationalChart: React.FC = () => {
               stroke="#64748B"
               fontSize={11}
               tickLine={false}
-              axisLine={{ stroke: '#1E2D45', strokeWidth: 1 }}
+              axisLine={{ stroke: '#1E3458', strokeWidth: 1 }}
             />
             <YAxis
               domain={[18050, 18450]}
@@ -101,13 +101,13 @@ export const HeroEducationalChart: React.FC = () => {
                 if (active && payload && payload.length) {
                   const data = payload[0].payload;
                   return (
-                    <div className="rounded-lg bg-slate-900 text-slate-100 p-2.5 shadow-xl border border-slate-700 text-xs font-mono">
+                    <div className="rounded-lg bg-navy-950 text-slate-100 p-2.5 shadow-editorial-lg border border-[#1E3458] text-xs font-mono">
                       <div className="text-slate-400 mb-1">{data.time} (Session Time)</div>
                       <div className="text-emerald-400 font-bold text-sm">
                         ₹{data.price.toLocaleString()}
                       </div>
                       {showSMA && (
-                        <div className="text-amber-400 text-[11px] mt-0.5">
+                        <div className="text-gold-400 text-[11px] mt-0.5">
                           SMA(20): ₹{data.sma.toLocaleString()}
                         </div>
                       )}
@@ -124,9 +124,9 @@ export const HeroEducationalChart: React.FC = () => {
             {showSupportZone && (
               <ReferenceLine
                 y={18120}
-                stroke="#10B981"
+                stroke="#059669"
                 strokeDasharray="3 3"
-                label={{ value: 'Support Floor (18,120)', position: 'insideBottomLeft', fill: '#10B981', fontSize: 10 }}
+                label={{ value: 'Support Floor (18,120)', position: 'insideBottomLeft', fill: '#059669', fontSize: 10 }}
               />
             )}
 
@@ -134,8 +134,8 @@ export const HeroEducationalChart: React.FC = () => {
             <ReferenceDot
               x="13:15"
               y={18340}
-              r={5}
-              fill="#10B981"
+              r={4.5}
+              fill="#059669"
               stroke="#FFFFFF"
               strokeWidth={2}
             />
@@ -143,8 +143,8 @@ export const HeroEducationalChart: React.FC = () => {
             <Area
               type="monotone"
               dataKey="price"
-              stroke="#10B981"
-              strokeWidth={2.5}
+              stroke="#059669"
+              strokeWidth={2}
               fillOpacity={1}
               fill="url(#emeraldGradient)"
             />
@@ -153,7 +153,7 @@ export const HeroEducationalChart: React.FC = () => {
               <Area
                 type="monotone"
                 dataKey="sma"
-                stroke="#F59E0B"
+                stroke="#C59B27"
                 strokeWidth={1.5}
                 strokeDasharray="4 2"
                 fill="none"
@@ -164,12 +164,12 @@ export const HeroEducationalChart: React.FC = () => {
       </div>
 
       {/* Educational Annotation Footer */}
-      <div className="mt-3 pt-3 border-t border-slate-100 dark:border-dark-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+      <div className="mt-3 pt-3 border-t border-[#E8E2D5] dark:border-dark-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
+          <span className="w-2 h-2 rounded-full bg-gold-500"></span>
           <span>Sample breakout confirmed at 13:15 above prior consolidation.</span>
         </div>
-        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-dark-card px-2 py-0.5 rounded border border-slate-200 dark:border-dark-border">
+        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-paper-100 dark:bg-dark-surface px-2 py-0.5 rounded border border-[#E8E2D5] dark:border-dark-border">
           ILLUSTRATIVE SAMPLE DATA — NOT LIVE MARKET DATA
         </div>
       </div>
