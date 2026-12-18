@@ -8,6 +8,7 @@ import { PageSkeleton } from './components/common/PageSkeleton';
 import { AuthProvider } from './context/AuthContext';
 import { SimulatorProvider } from './context/SimulatorContext';
 import { ProgressProvider } from './context/ProgressContext';
+import { WatchlistProvider } from './context/WatchlistContext';
 import { useProgress } from './hooks/useProgress';
 
 function lazyNamed<T extends ComponentType<Record<string, never>> | ComponentType<unknown>>(
@@ -126,10 +127,12 @@ export function App() {
     <AuthProvider>
       <SimulatorProvider>
         <ProgressProvider>
-          <Router>
-            <ScrollToTop />
-            <AppContent />
-          </Router>
+          <WatchlistProvider>
+            <Router>
+              <ScrollToTop />
+              <AppContent />
+            </Router>
+          </WatchlistProvider>
         </ProgressProvider>
       </SimulatorProvider>
     </AuthProvider>

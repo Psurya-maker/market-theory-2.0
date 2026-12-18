@@ -13,7 +13,10 @@ import {
   UserProgress,
   SimulatorState,
   QuizAttempt,
-  Bookmark
+  Bookmark,
+  WatchlistState,
+  Watchlist,
+  WatchlistItem
 } from '../types';
 
 // ==========================================
@@ -336,5 +339,86 @@ export function mergeSimulatorState(
   return {
     ...local,
     transactions
+  };
+}
+
+// ==========================================
+// 8. WATCHLISTS SYNC & MERGE
+// ==========================================
+
+export async function saveWatchlistsToCloud(uid: string, watchlists: WatchlistState): Promise<boolean> {
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return false;
+  try {
+    const wlRef = doc(db, 'users', uid, 'watchlists', 'main');
+    await setDoc(wlRef, {
+      lists: watchlists.lists || [],
+      activeListId: watchlists.activeListId || '',
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+    return true;
+  } catch (error) {
+    console.error('Error saving watchlists to Firestore:', error);
+    return false;
+  }
+}
+
+export async function getWatchlistsFromCloud(uid: string): Promise<WatchlistState | null> {
+  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
+  try {
+    const wlRef = doc(db, 'users', uid, 'watchlists', 'main');
+    const snap = await getDoc(wlRef);
+    if (snap.exists()) {
+      return snap.data() as WatchlistState;
+    }
+  } catch (error) {
+    console.error('Error fetching watchlists from Firestore:', error);
+  }
+  return null;
+}
+
+function mergeWatchlistItems(a: WatchlistItem[], b: WatchlistItem[]): WatchlistItem[] {
+  const map = new Map<string, WatchlistItem>();
+  for (const item of [...a, ...b]) {
+    const key = `${item.exchange}:${item.symbol}`;
+    if (!map.has(key)) {
+      map.set(key, item);
+    }
+  }
+  return Array.from(map.values());
+}
+
+export function mergeWatchlistState(
+  local: WatchlistState,
+  cloud: WatchlistState | null
+): WatchlistState {
+  if (!cloud || !Array.isArray(cloud.lists) || cloud.lists.length === 0) return local;
+
+  const listMap = new Map<string, Watchlist>();
+  for (const l of local.lists || []) {
+    listMap.set(l.id, l);
+  }
+  for (const cl of cloud.lists || []) {
+    const existing = listMap.get(cl.id);
+    if (existing) {
+      listMap.set(cl.id, {
+        ...existing,
+        name: Date.parse(cl.updatedAt) > Date.parse(existing.updatedAt) ? cl.name : existing.name,
+        items: mergeWatchlistItems(existing.items || [], cl.items || []),
+        updatedAt: new Date().toISOString()
+      });
+    } else {
+      listMap.set(cl.id, cl);
+    }
+  }
+
+  const lists = Array.from(listMap.values());
+  const activeListId = lists.some(l => l.id === cloud.activeListId)
+    ? cloud.activeListId
+    : lists[0]?.id || local.activeListId;
+
+  return {
+    lists,
+    activeListId,
+    updatedAt: new Date().toISOString()
   };
 }

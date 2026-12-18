@@ -196,3 +196,5 @@ export interface UserProgress {
   learningStreak: number;
   updatedAt: string;
 }
+
+export * from './market';
