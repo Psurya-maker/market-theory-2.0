@@ -4,7 +4,7 @@ import { QUIZZES } from '../data/quizzes';
 import { useProgress } from '../hooks/useProgress';
 import { Badge } from '../components/common/Badge';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
-import { Award, Clock, ArrowRight, HelpCircle, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Award, Clock, ArrowRight } from 'lucide-react';
 
 export const QuizCenterPage: React.FC = () => {
   const { progress } = useProgress();

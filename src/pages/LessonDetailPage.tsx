@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { LESSONS } from '../data/lessons';
 import { useProgress } from '../hooks/useProgress';
 import { Badge } from '../components/common/Badge';
@@ -10,26 +10,21 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Check,
   AlertTriangle,
   Info,
   Lightbulb,
-  Share2,
   Bookmark as BookmarkIcon,
-  BookmarkCheck,
-  Award
+  BookmarkCheck
 } from 'lucide-react';
 
 export const LessonDetailPage: React.FC = () => {
   const { lessonId } = useParams<{ lessonId: string }>();
-  const navigate = useNavigate();
   const {
     isLessonCompleted,
     toggleLessonCompleted,
     isBookmarked,
     toggleBookmark,
     setCurrentLesson,
-    completedLessonsCount,
     totalLessons
   } = useProgress();
 
@@ -39,10 +34,10 @@ export const LessonDetailPage: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (lessonId) {
-      setCurrentLesson(lessonId);
+    if (lesson) {
+      setCurrentLesson(lesson.id);
     }
-  }, [lessonId]);
+  }, [lesson, setCurrentLesson]);
 
   // Scroll Progress Bar Tracker
   useEffect(() => {

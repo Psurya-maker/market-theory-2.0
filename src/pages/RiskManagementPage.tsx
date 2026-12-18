@@ -3,9 +3,6 @@ import { Link } from 'react-router-dom';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import {
   ShieldAlert,
-  ShieldCheck,
-  Calculator,
-  Percent,
   Brain,
   ArrowRight,
   AlertTriangle,

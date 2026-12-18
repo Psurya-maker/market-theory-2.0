@@ -4,7 +4,7 @@ import { CandlestickAnatomy } from '../components/technical/CandlestickAnatomy';
 import { PatternCard } from '../components/technical/PatternCard';
 import { TECHNICAL_PATTERNS } from '../data/technicalData';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
-import { TrendingUp, Layers, HelpCircle, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import { TrendingUp, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const TechnicalAnalysisPage: React.FC = () => {

@@ -38,8 +38,10 @@
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           if (saved === 'light') {
             document.documentElement.classList.remove('dark');
+            document.documentElement.classList.add('light');
           } else {
             document.documentElement.classList.add('dark');
+            document.documentElement.classList.remove('light');
           }
         } catch (e) {}
       })();

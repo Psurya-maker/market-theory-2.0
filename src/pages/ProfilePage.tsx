@@ -1,19 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { useProgress } from '../hooks/useProgress';
 import {
-  User,
   Mail,
   Calendar,
   LogOut,
   Trash2,
   Edit2,
   Check,
-  ShieldCheck,
-  Award,
-  AlertTriangle,
-  ArrowRight
+  AlertTriangle
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {

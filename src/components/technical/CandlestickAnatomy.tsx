@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Info } from 'lucide-react';
 
 export const CandlestickAnatomy: React.FC = () => {
   const [activePart, setActivePart] = useState<string | null>('body');

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
-import { ShieldCheck, BookOpen, Heart, MessageSquare, CheckCircle2, Lock, AlertCircle } from 'lucide-react';
+import { ShieldCheck, BookOpen, Heart, CheckCircle2, Lock } from 'lucide-react';
 
 export const AboutPage: React.FC = () => {
   const [feedbackSent, setFeedbackSent] = useState(false);

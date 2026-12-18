@@ -3,7 +3,7 @@ import { RatioCalculators } from '../components/fundamental/RatioCalculators';
 import { FinancialStatementsViewer } from '../components/fundamental/FinancialStatementsViewer';
 import { FUNDAMENTAL_TOPICS } from '../data/fundamentalData';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
-import { PieChart, Calculator, FileText, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { PieChart, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const FundamentalAnalysisPage: React.FC = () => {

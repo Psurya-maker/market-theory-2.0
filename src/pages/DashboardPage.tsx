@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import { useProgress } from '../hooks/useProgress';
 import { useSimulator } from '../hooks/useSimulator';
-import { LESSONS, LEARNING_PATHS } from '../data/lessons';
 import { QUIZZES } from '../data/quizzes';
-import { Badge } from '../components/common/Badge';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import {
   BookOpen,
@@ -14,21 +12,16 @@ import {
   Terminal,
   ArrowRight,
   CheckCircle2,
-  Clock,
   Trash2,
   ExternalLink,
   Zap,
-  TrendingUp,
-  Layers,
-  ShieldCheck,
-  Cloud,
   RefreshCw,
-  Sparkles,
   GraduationCap
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
-  const { userProfile, user, isAuthenticated } = useAuth();
+  const { userProfile, user } = useAuth();
+  const location = useLocation();
   const {
     progress,
     totalLessons,
@@ -36,7 +29,6 @@ export const DashboardPage: React.FC = () => {
     overallLessonPercentage,
     getPathProgress,
     quizzesTakenCount,
-    totalQuizzes,
     averageQuizScore,
     currentLessonData,
     bookmarks,
@@ -45,7 +37,16 @@ export const DashboardPage: React.FC = () => {
   } = useProgress();
 
   const { totalPortfolioValue, state: simState } = useSimulator();
-  const [activeTab, setActiveTab] = useState<'journey' | 'bookmarks' | 'quizzes'>('journey');
+  const [selectedTab, setSelectedTab] = useState<'journey' | 'bookmarks' | 'quizzes'>(
+    location.pathname === '/dashboard/bookmarks' ? 'bookmarks' : 'journey'
+  );
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname);
+    setSelectedTab(location.pathname === '/dashboard/bookmarks' ? 'bookmarks' : 'journey');
+  }
+  const activeTab = selectedTab;
+  const setActiveTab = setSelectedTab;
 
   const displayName = userProfile?.displayName || (user as any)?.displayName || 'Market Learner';
 

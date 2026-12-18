@@ -1,16 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Sliders,
-  TrendingDown,
-  TrendingUp,
-  AlertTriangle,
-  Lightbulb,
-  ArrowRight,
-  RotateCcw,
   BookOpen,
-  Scale,
-  Zap,
-  Activity
+  Scale
 } from 'lucide-react';
 
 type ScenarioType = 'drawdown' | 'rates' | 'liquidity';

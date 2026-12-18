@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -17,35 +17,32 @@ import {
   deleteUserDataFromCloud
 } from '../lib/syncService';
 import { UserProfile } from '../types';
-
-interface AuthContextType {
-  user: User | UserProfile | null;
-  userProfile: UserProfile | null;
-  isAuthenticated: boolean;
-  loading: boolean;
-  authError: string | null;
-  clearAuthError: () => void;
-  signInWithEmail: (email: string, pass: string) => Promise<void>;
-  signUpWithEmail: (name: string, email: string, pass: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
-  signOutUser: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
-  updateDisplayName: (name: string) => Promise<void>;
-  deleteAccount: () => Promise<void>;
-  isLocalFallback: boolean;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext } from './authContextStore';
 
 // Local fallback user storage key when Firebase API keys are not yet configured in .env
 const LOCAL_AUTH_STORAGE_KEY = 'market_theory_local_auth_user_v1';
 const LOCAL_USERS_DB_KEY = 'market_theory_local_users_db_v1';
 
+function readInitialLocalSession(): UserProfile | null {
+  if (isFirebaseConfigured && auth) return null;
+  try {
+    const savedSession = localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
+    if (savedSession) {
+      return JSON.parse(savedSession) as UserProfile;
+    }
+  } catch (e) {
+    console.error('Failed to load local auth session:', e);
+  }
+  return null;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | UserProfile | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialLocal] = useState<UserProfile | null>(() => readInitialLocalSession());
+  const [user, setUser] = useState<User | UserProfile | null>(initialLocal);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(initialLocal);
+  const [loading, setLoading] = useState<boolean>(Boolean(isFirebaseConfigured && auth));
   const [authError, setAuthError] = useState<string | null>(null);
+  const [logoutNonce, setLogoutNonce] = useState<number>(0);
 
   const clearAuthError = () => setAuthError(null);
 
@@ -77,49 +74,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (isFirebaseConfigured && auth) {
-      // Live Firebase Auth listener
-      const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-        if (firebaseUser) {
-          setUser(firebaseUser);
-          // Fetch or construct profile
-          const cloudProfile = await getUserProfileFromCloud(firebaseUser.uid);
-          if (cloudProfile) {
-            setUserProfile(cloudProfile);
-          } else {
-            const newProfile: UserProfile = {
-              uid: firebaseUser.uid,
-              displayName: firebaseUser.displayName || 'Market Learner',
-              email: firebaseUser.email || '',
-              photoURL: firebaseUser.photoURL || null,
-              createdAt: new Date().toISOString(),
-              lastLoginAt: new Date().toISOString()
-            };
-            setUserProfile(newProfile);
-            await saveUserProfileToCloud(newProfile);
-          }
-        } else {
-          setUser(null);
-          setUserProfile(null);
-        }
-        setLoading(false);
-      });
+    if (!isFirebaseConfigured || !auth) return;
 
-      return () => unsubscribe();
-    } else {
-      // Local fallback mode: check localStorage for active session
-      try {
-        const savedSession = localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
-        if (savedSession) {
-          const parsed = JSON.parse(savedSession) as UserProfile;
-          setUser(parsed);
-          setUserProfile(parsed);
+    // Live Firebase Auth listener
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        setUser(firebaseUser);
+        const cloudProfile = await getUserProfileFromCloud(firebaseUser.uid);
+        if (cloudProfile) {
+          setUserProfile(cloudProfile);
+        } else {
+          const newProfile: UserProfile = {
+            uid: firebaseUser.uid,
+            displayName: firebaseUser.displayName || 'Market Learner',
+            email: firebaseUser.email || '',
+            photoURL: firebaseUser.photoURL || null,
+            createdAt: new Date().toISOString(),
+            lastLoginAt: new Date().toISOString()
+          };
+          setUserProfile(newProfile);
+          await saveUserProfileToCloud(newProfile, { preserveExistingCreatedAt: true });
         }
-      } catch (e) {
-        console.error('Failed to load local auth session:', e);
+      } else {
+        setUser(null);
+        setUserProfile(null);
       }
       setLoading(false);
-    }
+    });
+
+    return () => unsubscribe();
   }, []);
 
   // 1. Email + Password Sign In
@@ -131,15 +114,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const cred = await signInWithEmailAndPassword(auth, email, pass);
         setUser(cred.user);
+        const existingCloud = await getUserProfileFromCloud(cred.user.uid);
         const profile: UserProfile = {
           uid: cred.user.uid,
-          displayName: cred.user.displayName || email.split('@')[0],
+          displayName: existingCloud?.displayName || cred.user.displayName || email.split('@')[0],
           email: cred.user.email,
           photoURL: cred.user.photoURL,
-          createdAt: new Date().toISOString(),
+          createdAt: existingCloud?.createdAt || new Date().toISOString(),
           lastLoginAt: new Date().toISOString()
         };
-        await saveUserProfileToCloud(profile);
+        await saveUserProfileToCloud(profile, { preserveExistingCreatedAt: true });
         setUserProfile(profile);
       } catch (err: any) {
         const friendly = formatAuthError(err);
@@ -266,15 +250,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const res = await signInWithPopup(auth, googleProvider);
         setUser(res.user);
+        const existingCloud = await getUserProfileFromCloud(res.user.uid);
         const profile: UserProfile = {
           uid: res.user.uid,
-          displayName: res.user.displayName || 'Google Learner',
+          displayName: existingCloud?.displayName || res.user.displayName || 'Google Learner',
           email: res.user.email,
           photoURL: res.user.photoURL,
-          createdAt: new Date().toISOString(),
+          createdAt: existingCloud?.createdAt || new Date().toISOString(),
           lastLoginAt: new Date().toISOString()
         };
-        await saveUserProfileToCloud(profile);
+        await saveUserProfileToCloud(profile, { preserveExistingCreatedAt: true });
         setUserProfile(profile);
       } catch (err: any) {
         const friendly = formatAuthError(err);
@@ -309,8 +294,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('market_theory_user_progress_v2');
     localStorage.removeItem('market_theory_simulator_state_v2');
     localStorage.removeItem('market_theory_sim_quotes');
+    localStorage.removeItem('market_theory_watchlists_v1');
     setUser(null);
     setUserProfile(null);
+    setLogoutNonce(n => n + 1);
     setLoading(false);
   };
 
@@ -376,18 +363,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resetPassword,
         updateDisplayName,
         deleteAccount,
-        isLocalFallback: !isFirebaseConfigured
+        isLocalFallback: !isFirebaseConfigured,
+        logoutNonce
       }}
     >
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 };

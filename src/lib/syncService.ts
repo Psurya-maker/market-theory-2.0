@@ -20,18 +20,31 @@ import {
 // 1. USER PROFILE
 // ==========================================
 
-export async function saveUserProfileToCloud(profile: UserProfile): Promise<void> {
+export async function saveUserProfileToCloud(
+  profile: UserProfile,
+  options?: { preserveExistingCreatedAt?: boolean }
+): Promise<void> {
   if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== profile.uid) return;
   try {
     const userRef = doc(db, 'users', profile.uid);
-    await setDoc(userRef, {
+    const payload: Record<string, unknown> = {
       uid: profile.uid,
       displayName: profile.displayName || 'Learner',
       email: profile.email || '',
       photoURL: profile.photoURL || null,
-      createdAt: profile.createdAt || new Date().toISOString(),
       lastLoginAt: new Date().toISOString()
-    }, { merge: true });
+    };
+
+    if (!options?.preserveExistingCreatedAt) {
+      payload.createdAt = profile.createdAt || new Date().toISOString();
+    } else {
+      const existing = await getDoc(userRef);
+      if (!existing.exists() || !existing.data()?.createdAt) {
+        payload.createdAt = profile.createdAt || new Date().toISOString();
+      }
+    }
+
+    await setDoc(userRef, payload, { merge: true });
   } catch (error) {
     console.error('Error saving user profile to Firestore:', error);
   }
@@ -186,16 +199,22 @@ export async function getSimulatorFromCloud(uid: string): Promise<SimulatorState
 export async function deleteUserDataFromCloud(uid: string): Promise<void> {
   if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
   try {
-    // Delete subcollections docs
-    const progressRef = doc(db, 'users', uid, 'progress', 'main');
-    await deleteDoc(progressRef).catch(() => {});
+    const batch = writeBatch(db);
 
-    const simRef = doc(db, 'users', uid, 'simulator', 'main');
-    await deleteDoc(simRef).catch(() => {});
+    batch.delete(doc(db, 'users', uid, 'progress', 'main'));
+    batch.delete(doc(db, 'users', uid, 'simulator', 'main'));
+    batch.delete(doc(db, 'users', uid, 'watchlists', 'main'));
 
-    // Delete user root doc
-    const userRef = doc(db, 'users', uid);
-    await deleteDoc(userRef).catch(() => {});
+    const [attemptsSnap, bookmarksSnap] = await Promise.all([
+      getDocs(collection(db, 'users', uid, 'quizAttempts')),
+      getDocs(collection(db, 'users', uid, 'bookmarks'))
+    ]);
+
+    attemptsSnap.forEach(d => batch.delete(d.ref));
+    bookmarksSnap.forEach(d => batch.delete(d.ref));
+
+    batch.delete(doc(db, 'users', uid));
+    await batch.commit();
   } catch (error) {
     console.error('Error deleting user data from Firestore:', error);
   }

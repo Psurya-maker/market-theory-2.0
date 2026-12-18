@@ -14,11 +14,8 @@ import {
   Wallet,
   DollarSign,
   PieChart,
-  ShoppingBag,
   ArrowUpRight,
-  ArrowDownRight,
-  Info,
-  ShieldCheck
+  ArrowDownRight
 } from 'lucide-react';
 
 export const SimulatorPage: React.FC = () => {
@@ -29,7 +26,6 @@ export const SimulatorPage: React.FC = () => {
     totalPortfolioValue,
     investedValue,
     totalUnrealizedPnL,
-    totalUnrealizedPnLPercent,
     netReturn,
     netReturnPercent,
     allocationData,

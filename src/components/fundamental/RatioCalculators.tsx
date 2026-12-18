@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calculator, AlertCircle, Info, Check, HelpCircle } from 'lucide-react';
+import { Calculator, AlertCircle } from 'lucide-react';
 
 export const RatioCalculators: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'pe' | 'eps' | 'roe' | 'de' | 'marketCap' | 'dcf'>('pe');

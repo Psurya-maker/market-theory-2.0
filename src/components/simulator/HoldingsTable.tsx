@@ -1,5 +1,4 @@
 import React from 'react';
-import { FictionalCompany } from '../../types';
 
 interface HoldingItem {
   symbol: string;

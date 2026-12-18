@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GLOSSARY_TERMS } from '../data/glossary';
-import { GlossaryTerm } from '../types';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import { useProgress } from '../hooks/useProgress';
 import { Search, Layers, ChevronDown, ChevronUp, BookOpen, X, Bookmark as BookmarkIcon, BookmarkCheck } from 'lucide-react';

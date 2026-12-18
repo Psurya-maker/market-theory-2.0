@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FictionalCompany } from '../../types';
-import { X, AlertCircle, ShoppingCart, DollarSign } from 'lucide-react';
+import { X, AlertCircle } from 'lucide-react';
 
 interface BuySellModalProps {
   isOpen: boolean;
@@ -30,7 +30,6 @@ export const BuySellModal: React.FC<BuySellModalProps> = ({
   const totalCost = sharesNum * company.currentPrice;
 
   const maxBuyShares = Math.floor(availableCash / company.currentPrice);
-  const maxSellShares = ownedShares;
 
   const handleSharesChange = (val: string) => {
     setFeedback(null);

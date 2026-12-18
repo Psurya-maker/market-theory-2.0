@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FICTIONAL_FINANCIAL_STATEMENTS } from '../../data/fundamentalData';
-import { FileText, ArrowRight } from 'lucide-react';
+import { FileText } from 'lucide-react';
 
 export const FinancialStatementsViewer: React.FC = () => {
   const [statementType, setStatementType] = useState<'income' | 'balance' | 'cash'>('income');

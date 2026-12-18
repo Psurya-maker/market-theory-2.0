@@ -2,20 +2,16 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useProgress } from '../hooks/useProgress';
 import { useSimulator } from '../hooks/useSimulator';
-import { LESSONS, LEARNING_PATHS } from '../data/lessons';
+import { LEARNING_PATHS } from '../data/lessons';
 import { QUIZZES } from '../data/quizzes';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import {
   Award,
   BookOpen,
   Terminal,
-  CheckCircle2,
   RotateCcw,
-  Zap,
   ArrowRight,
-  TrendingUp,
-  Percent,
-  AlertTriangle
+  TrendingUp
 } from 'lucide-react';
 
 export const ProgressPage: React.FC = () => {
@@ -28,8 +24,7 @@ export const ProgressPage: React.FC = () => {
     quizzesTakenCount,
     totalQuizzes,
     averageQuizScore,
-    resetAllProgress,
-    nextSuggestedLesson
+    resetAllProgress
   } = useProgress();
 
   const { totalPortfolioValue, state: simState } = useSimulator();

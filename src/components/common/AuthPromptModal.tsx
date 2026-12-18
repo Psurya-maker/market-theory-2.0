@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { X, Cloud, Smartphone, Laptop, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { X, Cloud, CheckCircle2 } from 'lucide-react';
 
 interface AuthPromptModalProps {
   isOpen: boolean;

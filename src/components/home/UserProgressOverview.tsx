@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useProgress } from '../../hooks/useProgress';
-import { useAuth } from '../../context/AuthContext';
-import { Award, BookOpen, CheckCircle, ArrowRight, Zap, Cloud, Sparkles, CheckCircle2 } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import { ArrowRight, Zap, Cloud, Sparkles } from 'lucide-react';
 
 export const UserProgressOverview: React.FC = () => {
   const { user, isAuthenticated } = useAuth();

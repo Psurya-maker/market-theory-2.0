@@ -5,7 +5,9 @@ import { Footer } from './components/common/Footer';
 import { SearchModal } from './components/common/SearchModal';
 import { AuthPromptModal } from './components/common/AuthPromptModal';
 import { AuthProvider } from './context/AuthContext';
-import { ProgressProvider, useProgress } from './hooks/useProgress';
+import { SimulatorProvider } from './context/SimulatorContext';
+import { ProgressProvider } from './context/ProgressContext';
+import { useProgress } from './hooks/useProgress';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -98,12 +100,14 @@ const AppContent: React.FC = () => {
 export function App() {
   return (
     <AuthProvider>
-      <ProgressProvider>
-        <Router>
-          <ScrollToTop />
-          <AppContent />
-        </Router>
-      </ProgressProvider>
+      <SimulatorProvider>
+        <ProgressProvider>
+          <Router>
+            <ScrollToTop />
+            <AppContent />
+          </Router>
+        </ProgressProvider>
+      </SimulatorProvider>
     </AuthProvider>
   );
 }

@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, BookOpen, Terminal, HelpCircle, Layers, Info } from 'lucide-react';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export const Footer: React.FC = () => {
   return (
     <footer className="w-full bg-[#060B14] text-slate-300 border-t border-[#1C3054] mt-20 transition-colors">
@@ -148,7 +150,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Credits */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 text-xs text-slate-500">
           <div>
-            © {new Date().getFullYear()} MARKET THEORY. Built for financial literacy and market understanding.
+            © {CURRENT_YEAR} MARKET THEORY. Built for financial literacy and market understanding.
           </div>
           <div className="flex items-center gap-6 font-mono text-[11px]">
             <Link to="/about" className="hover:text-slate-300 transition-colors">Philosophy</Link>

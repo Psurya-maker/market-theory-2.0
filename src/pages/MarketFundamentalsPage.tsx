@@ -3,15 +3,11 @@ import { Link } from 'react-router-dom';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import {
   BarChart2,
-  Layers,
   ArrowRight,
-  TrendingUp,
-  ShieldCheck,
   Users,
   Building,
   Globe2,
-  Briefcase,
-  HelpCircle
+  Briefcase
 } from 'lucide-react';
 
 export const MarketFundamentalsPage: React.FC = () => {

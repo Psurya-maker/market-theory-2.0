@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu,
@@ -18,13 +18,12 @@ import {
   Sparkles,
   User,
   LogOut,
-  Bookmark,
   FlaskConical,
   GraduationCap
 } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { useProgress } from '../../hooks/useProgress';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 
 interface NavbarProps {
   onOpenSearch: () => void;
@@ -42,12 +41,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Close menus on route change
-  useEffect(() => {
-    setMobileMenuOpen(false);
-    setLabsDropdownOpen(false);
-    setUserDropdownOpen(false);
-  }, [location.pathname]);
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname);
+    if (mobileMenuOpen) setMobileMenuOpen(false);
+    if (labsDropdownOpen) setLabsDropdownOpen(false);
+    if (userDropdownOpen) setUserDropdownOpen(false);
+  }
 
   const isActive = (path: string) => location.pathname === path;
   const isLabsActive = [

@@ -3,27 +3,15 @@ import { Link } from 'react-router-dom';
 import { HeroEducationalChart } from '../components/home/HeroEducationalChart';
 import { UserProgressOverview } from '../components/home/UserProgressOverview';
 import { InteractiveScenarioLab } from '../components/home/InteractiveScenarioLab';
-import { LessonCard } from '../components/learn/LessonCard';
-import { LEARNING_PATHS, LESSONS } from '../data/lessons';
+import { LESSONS } from '../data/lessons';
 import { QUIZZES } from '../data/quizzes';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import {
   ArrowRight,
-  BookOpen,
-  BarChart2,
-  TrendingUp,
   Terminal,
-  Award,
-  ShieldCheck,
-  Layers,
   ChevronRight,
-  Sparkles,
-  Zap,
   CheckCircle2,
-  PieChart,
-  Scale,
-  Compass,
-  GraduationCap
+  Compass
 } from 'lucide-react';
 
 export const HomePage: React.FC = () => {

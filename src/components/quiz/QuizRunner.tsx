@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Quiz } from '../../types';
 import { useProgress } from '../../hooks/useProgress';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Award, Check } from 'lucide-react';
+import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Award } from 'lucide-react';
 import { Badge } from '../common/Badge';
 
 interface QuizRunnerProps {
@@ -16,7 +16,6 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
-  const [userAnswers, setUserAnswers] = useState<number[]>([]);
   const [isCompleted, setIsCompleted] = useState(false);
 
   const currentQ = quiz.questions[currentIdx];
@@ -29,8 +28,6 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
     const isCorrect = idx === currentQ.correctIndex;
     const newScore = isCorrect ? score + 1 : score;
     if (isCorrect) setScore(newScore);
-
-    setUserAnswers(prev => [...prev, idx]);
 
     // Check if last question
     if (currentIdx === quiz.questions.length - 1) {
@@ -45,7 +42,7 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
             spread: 70,
             origin: { y: 0.6 }
           });
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -68,7 +65,6 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
     setSelectedOption(null);
     setIsAnswered(false);
     setScore(0);
-    setUserAnswers([]);
     setIsCompleted(false);
   };
 
