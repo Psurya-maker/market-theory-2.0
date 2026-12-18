@@ -14,13 +14,26 @@ export async function fetchGoogleNewsIndiaRss(params?: {
 
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-IN&gl=IN&ceid=IN:en`;
 
-  const res = await fetch(url, {
+  let res = await fetch(url, {
     headers: {
       'User-Agent': BROWSER_UA,
       Accept: 'application/rss+xml, application/xml, text/xml',
     },
-    signal: AbortSignal.timeout(5500),
-  });
+    signal: AbortSignal.timeout(8500),
+  }).catch(() => null);
+
+  if (!res || !res.ok) {
+    res = await fetch(
+      'https://news.google.com/rss/search?q=Indian+stock+market+NSE+BSE&hl=en-IN&gl=IN&ceid=IN:en',
+      {
+        headers: {
+          'User-Agent': BROWSER_UA,
+          Accept: 'application/rss+xml, application/xml, text/xml',
+        },
+        signal: AbortSignal.timeout(8500),
+      }
+    );
+  }
 
   if (!res.ok) {
     throw new Error(`Google News RSS HTTP ${res.status}`);

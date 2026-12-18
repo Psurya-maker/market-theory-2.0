@@ -11,7 +11,11 @@ import {
   Terminal,
   ChevronRight,
   CheckCircle2,
-  Compass
+  Compass,
+  Activity,
+  Bookmark,
+  TrendingUp,
+  Newspaper
 } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
@@ -134,18 +138,19 @@ export const HomePage: React.FC = () => {
                 </Link>
 
                 <Link
-                  to="/simulator"
+                  to="/markets"
                   className="px-6 py-3.5 rounded-lg bg-white dark:bg-dark-card hover:bg-paper-100 dark:hover:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-2"
                 >
-                  <Terminal className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Paper Trading Lab</span>
+                  <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>NSE/BSE Markets</span>
                 </Link>
 
                 <Link
-                  to="/technical-analysis"
-                  className="px-5 py-3.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-center font-bold uppercase tracking-wider transition-colors"
+                  to="/simulator"
+                  className="px-5 py-3.5 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-2"
                 >
-                  <span>Technical Lab →</span>
+                  <Terminal className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Paper Simulator</span>
                 </Link>
               </div>
 
@@ -177,6 +182,109 @@ export const HomePage: React.FC = () => {
       {/* 2. CONTINUE YOUR LEARNING / USER PROGRESS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <UserProgressOverview />
+      </section>
+
+      {/* 2B. NSE & BSE MARKET TERMINAL PORTAL (MARKET THEORY 2.0) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-6 md:p-8 shadow-editorial space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border/80">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-emerald-700 dark:text-emerald-400 font-bold">
+                <Activity className="w-4 h-4" />
+                <span>Market Theory 2.0 · NSE &amp; BSE Terminal</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 dark:text-white">
+                Indian Equity Analysis Portal
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans">
+                Explore NSE &amp; BSE benchmarks, stock pages with historical OHLCV charts &amp; client-computed technical indicators, corporate filings, financials, and synced watchlists — always displaying free-source attribution and delay status.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs shrink-0">
+              <Link
+                to="/markets"
+                className="px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-editorial"
+              >
+                <span>Open Markets</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                to="/watchlists"
+                className="px-4 py-2.5 rounded-lg bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider inline-flex items-center gap-1.5 hover:border-emerald-600/40"
+              >
+                <Bookmark className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Watchlists</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-xs">
+            <Link
+              to="/markets/indices"
+              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
+            >
+              <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 font-bold">
+                <span>NSE &amp; BSE INDICES</span>
+                <Activity className="w-4 h-4" />
+              </div>
+              <div className="font-serif font-bold text-sm text-slate-900 dark:text-white">
+                Nifty 50, Sensex &amp; Sectorals
+              </div>
+              <div className="text-[11px] font-sans text-slate-500">
+                Delayed/EOD benchmark &amp; sectoral index snapshots
+              </div>
+            </Link>
+
+            <Link
+              to="/markets/movers"
+              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
+            >
+              <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 font-bold">
+                <span>MOVERS &amp; SECTORS</span>
+                <TrendingUp className="w-4 h-4" />
+              </div>
+              <div className="font-serif font-bold text-sm text-slate-900 dark:text-white">
+                Gainers, Losers &amp; Heat Bars
+              </div>
+              <div className="text-[11px] font-sans text-slate-500">
+                Switch NSE and BSE movers plus ranked sector performance
+              </div>
+            </Link>
+
+            <Link
+              to="/markets/news"
+              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
+            >
+              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 font-bold">
+                <span>FILINGS &amp; NEWS</span>
+                <Newspaper className="w-4 h-4" />
+              </div>
+              <div className="font-serif font-bold text-sm text-slate-900 dark:text-white">
+                Exchange RSS &amp; Headlines
+              </div>
+              <div className="text-[11px] font-sans text-slate-500">
+                Official NSE/BSE announcements &amp; attributed India news
+              </div>
+            </Link>
+
+            <Link
+              to="/stocks/NSE/RELIANCE"
+              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
+            >
+              <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 font-bold">
+                <span>STOCK DOSSIERS</span>
+                <ArrowRight className="w-4 h-4" />
+              </div>
+              <div className="font-serif font-bold text-sm text-slate-900 dark:text-white">
+                Charts, Ratios &amp; Statements
+              </div>
+              <div className="text-[11px] font-sans text-slate-500">
+                Try RELIANCE, TCS, HDFCBANK or press ⌘K to search
+              </div>
+            </Link>
+          </div>
+        </div>
       </section>
 
       {/* 3. THE MARKET JOURNEY (PRIMARY LEARNING PATH) */}

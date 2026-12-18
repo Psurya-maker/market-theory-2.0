@@ -44,6 +44,12 @@ const RegisterPage = lazyNamed(() => import('./pages/RegisterPage'), 'RegisterPa
 const ForgotPasswordPage = lazyNamed(() => import('./pages/ForgotPasswordPage'), 'ForgotPasswordPage');
 const ProfilePage = lazyNamed(() => import('./pages/ProfilePage'), 'ProfilePage');
 const DashboardPage = lazyNamed(() => import('./pages/DashboardPage'), 'DashboardPage');
+const MarketsOverviewPage = lazyNamed(() => import('./pages/MarketsOverviewPage'), 'MarketsOverviewPage');
+const IndicesPage = lazyNamed(() => import('./pages/IndicesPage'), 'IndicesPage');
+const MoversAndSectorsPage = lazyNamed(() => import('./pages/MoversAndSectorsPage'), 'MoversAndSectorsPage');
+const NewsAndFilingsPage = lazyNamed(() => import('./pages/NewsAndFilingsPage'), 'NewsAndFilingsPage');
+const StockDetailPage = lazyNamed(() => import('./pages/StockDetailPage'), 'StockDetailPage');
+const WatchlistPage = lazyNamed(() => import('./pages/WatchlistPage'), 'WatchlistPage');
 
 // Scroll to top on route change component
 const ScrollToTop: React.FC = () => {
@@ -83,6 +89,12 @@ const AppContent: React.FC = () => {
           <Suspense fallback={<PageSkeleton />}>
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/markets" element={<MarketsOverviewPage />} />
+              <Route path="/markets/indices" element={<IndicesPage />} />
+              <Route path="/markets/movers" element={<MoversAndSectorsPage />} />
+              <Route path="/markets/news" element={<NewsAndFilingsPage />} />
+              <Route path="/stocks/:exchange/:symbol" element={<StockDetailPage />} />
+              <Route path="/watchlists" element={<WatchlistPage />} />
               <Route path="/learn" element={<LearnPage />} />
               <Route path="/learn/:lessonId" element={<LessonDetailPage />} />
               <Route path="/fundamentals" element={<MarketFundamentalsPage />} />

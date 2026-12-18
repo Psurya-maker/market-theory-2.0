@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useProgress } from '../hooks/useProgress';
 import { useSimulator } from '../hooks/useSimulator';
+import { useWatchlist } from '../hooks/useWatchlist';
 import { QUIZZES } from '../data/quizzes';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import {
@@ -16,7 +17,8 @@ import {
   ExternalLink,
   Zap,
   RefreshCw,
-  GraduationCap
+  GraduationCap,
+  Activity
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
@@ -37,6 +39,7 @@ export const DashboardPage: React.FC = () => {
   } = useProgress();
 
   const { totalPortfolioValue, state: simState } = useSimulator();
+  const { lists: watchlists, activeList } = useWatchlist();
   const [selectedTab, setSelectedTab] = useState<'journey' | 'bookmarks' | 'quizzes'>(
     location.pathname === '/dashboard/bookmarks' ? 'bookmarks' : 'journey'
   );
@@ -238,6 +241,41 @@ export const DashboardPage: React.FC = () => {
           <span className="text-[11px] text-slate-400 block pt-1">
             {simState.transactions.length} Paper Trades logged
           </span>
+        </div>
+      </div>
+
+      {/* 3B. NSE/BSE WATCHLISTS & MARKET PORTAL BAR */}
+      <div className="rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-5 shadow-editorial flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <Activity className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] font-mono uppercase font-bold text-emerald-700 dark:text-emerald-400">
+              Synced NSE/BSE Watchlists
+            </div>
+            <h3 className="font-serif font-bold text-base text-slate-900 dark:text-white">
+              {activeList.name} ({activeList.items.length} tracked across {watchlists.length} list{watchlists.length === 1 ? '' : 's'})
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-sans">
+              Track delayed/EOD Indian market quotes across your signed-in devices alongside your paper simulator.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs shrink-0">
+          <Link
+            to="/watchlists"
+            className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition-colors"
+          >
+            Open Watchlists
+          </Link>
+          <Link
+            to="/markets"
+            className="px-4 py-2 rounded-lg bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold hover:border-emerald-600/40 transition-colors"
+          >
+            Markets Overview
+          </Link>
         </div>
       </div>
 

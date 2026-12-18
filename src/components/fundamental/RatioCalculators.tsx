@@ -1,16 +1,48 @@
-import React, { useState } from 'react';
-import { Calculator, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Calculator, AlertCircle, Search, Loader2, ExternalLink } from 'lucide-react';
+import { searchLocalUniverse } from '../../data/nseBseUniverse';
+import { fetchStockFinancials, fetchStockQuote, searchMarketEquities } from '../../lib/marketClient';
+import { QuoteAttributionBadge } from '../market/QuoteAttributionBadge';
+import type { ExchangeCode, MarketProvenance, SearchEquityResult } from '../../types/market';
 
-export const RatioCalculators: React.FC = () => {
+export interface RatioCalculatorsProps {
+  initialSymbol?: string;
+  initialExchange?: ExchangeCode;
+  initialPrice?: number;
+  initialEps?: number;
+}
+
+export const RatioCalculators: React.FC<RatioCalculatorsProps> = ({
+  initialSymbol,
+  initialExchange = 'NSE',
+  initialPrice,
+  initialEps,
+}) => {
   const [activeTab, setActiveTab] = useState<'pe' | 'eps' | 'roe' | 'de' | 'marketCap' | 'dcf'>('pe');
 
+  // Stock Search Loader State
+  const [stockQuery, setStockQuery] = useState(initialSymbol || '');
+  const [stockExchange, setStockExchange] = useState<ExchangeCode>(initialExchange);
+  const [remoteHits, setRemoteHits] = useState<SearchEquityResult[]>([]);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [loadingStock, setLoadingStock] = useState(false);
+  const [loadedStockInfo, setLoadedStockInfo] = useState<{
+    symbol: string;
+    exchange: ExchangeCode;
+    name: string;
+    notes: string[];
+    provenance: MarketProvenance;
+  } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   // P/E State
-  const [pePrice, setPePrice] = useState<number>(450);
-  const [peEps, setPeEps] = useState<number>(22.5);
+  const [pePrice, setPePrice] = useState<number>(initialPrice ?? 450);
+  const [peEps, setPeEps] = useState<number>(initialEps ?? 22.5);
 
   // EPS State
-  const [epsNetIncome, setEpsNetIncome] = useState<number>(1200); // In Crores/Millions
-  const [epsShares, setEpsShares] = useState<number>(50); // In Crores/Millions
+  const [epsNetIncome, setEpsNetIncome] = useState<number>(1200);
+  const [epsShares, setEpsShares] = useState<number>(50);
 
   // ROE State
   const [roeNetIncome, setRoeNetIncome] = useState<number>(350);
@@ -21,14 +53,160 @@ export const RatioCalculators: React.FC = () => {
   const [deEquity, setDeEquity] = useState<number>(1600);
 
   // Market Cap State
-  const [mcPrice, setMcPrice] = useState<number>(650);
+  const [mcPrice, setMcPrice] = useState<number>(initialPrice ?? 650);
   const [mcShares, setMcShares] = useState<number>(100);
 
   // Simplified DCF State
   const [dcfFcf, setDcfFcf] = useState<number>(50);
-  const [dcfGrowth, setDcfGrowth] = useState<number>(12); // %
-  const [dcfDiscount, setDcfDiscount] = useState<number>(10); // %
-  const [dcfCurrentPrice, setDcfCurrentPrice] = useState<number>(480);
+  const [dcfGrowth, setDcfGrowth] = useState<number>(12);
+  const [dcfDiscount, setDcfDiscount] = useState<number>(10);
+  const [dcfCurrentPrice, setDcfCurrentPrice] = useState<number>(initialPrice ?? 480);
+
+  const applyFetchedStockData = useCallback(
+    (
+      cleanSym: string,
+      exch: ExchangeCode,
+      quoteRes: Awaited<ReturnType<typeof fetchStockQuote>>,
+      finRes: Awaited<ReturnType<typeof fetchStockFinancials>>
+    ) => {
+      if (!quoteRes.ok && !finRes.ok) {
+        setLoadError(
+          quoteRes.error?.message || finRes.error?.message || `Could not fetch data for ${exch}:${cleanSym}.`
+        );
+        setLoadingStock(false);
+        return;
+      }
+
+      const notes: string[] = [];
+      const price = quoteRes.data?.price ?? null;
+      const ratios = finRes.data?.ratios;
+      const latestIncome = finRes.data?.annualIncome?.[0];
+      const latestBalance = finRes.data?.annualBalanceSheet?.[0];
+      const latestCash = finRes.data?.annualCashFlow?.[0];
+
+      if (price !== null) {
+        setPePrice(price);
+        setMcPrice(price);
+        setDcfCurrentPrice(price);
+        notes.push(`Price ₹${price.toFixed(2)}`);
+      }
+
+      if (ratios?.trailingEps !== null && ratios?.trailingEps !== undefined && ratios.trailingEps > 0) {
+        setPeEps(ratios.trailingEps);
+        notes.push(`EPS ₹${ratios.trailingEps.toFixed(2)}`);
+      }
+
+      if (ratios?.marketCap && price && price > 0) {
+        const impliedSharesCr = Math.round((ratios.marketCap / price) * 100) / 100;
+        if (impliedSharesCr > 0) {
+          setMcShares(impliedSharesCr);
+          setEpsShares(impliedSharesCr);
+          notes.push(`Market Cap ₹${ratios.marketCap.toLocaleString('en-IN')} Cr`);
+        }
+      }
+
+      if (latestIncome?.netIncome !== null && latestIncome?.netIncome !== undefined && latestIncome.netIncome > 0) {
+        setEpsNetIncome(Math.round(latestIncome.netIncome));
+        setRoeNetIncome(Math.round(latestIncome.netIncome));
+        notes.push(`Annual Net Profit ₹${Math.round(latestIncome.netIncome).toLocaleString('en-IN')} Cr`);
+      }
+
+      if (latestBalance?.totalEquity !== null && latestBalance?.totalEquity !== undefined && latestBalance.totalEquity > 0) {
+        setRoeEquity(Math.round(latestBalance.totalEquity));
+        setDeEquity(Math.round(latestBalance.totalEquity));
+        notes.push(`Equity ₹${Math.round(latestBalance.totalEquity).toLocaleString('en-IN')} Cr`);
+      }
+
+      if (latestBalance?.totalDebt !== null && latestBalance?.totalDebt !== undefined && latestBalance.totalDebt >= 0) {
+        setDeDebt(Math.round(latestBalance.totalDebt));
+        notes.push(`Debt ₹${Math.round(latestBalance.totalDebt).toLocaleString('en-IN')} Cr`);
+      }
+
+      if (latestCash?.freeCashFlow && ratios?.marketCap && price && price > 0) {
+        const impliedSharesCr = ratios.marketCap / price;
+        if (impliedSharesCr > 0 && latestCash.freeCashFlow > 0) {
+          const fcfPerShare = Math.round((latestCash.freeCashFlow / impliedSharesCr) * 100) / 100;
+          if (fcfPerShare > 0) {
+            setDcfFcf(fcfPerShare);
+            notes.push(`FCF/sh ₹${fcfPerShare}`);
+          }
+        }
+      }
+
+      setLoadedStockInfo({
+        symbol: cleanSym,
+        exchange: exch,
+        name: finRes.data?.companyName || quoteRes.data?.name || cleanSym,
+        notes:
+          notes.length > 0
+            ? notes
+            : ['No numeric statement items were available from the free provider; keeping existing sample inputs.'],
+        provenance: quoteRes.ok ? quoteRes.provenance : finRes.provenance,
+      });
+      setStockQuery(cleanSym);
+      setLoadError(null);
+      setLoadingStock(false);
+    },
+    []
+  );
+
+  const loadStockIntoCalculators = useCallback(
+    async (sym: string, exch: ExchangeCode) => {
+      const cleanSym = sym.trim().toUpperCase();
+      if (!cleanSym) return;
+      setLoadingStock(true);
+      setLoadError(null);
+      setDropdownOpen(false);
+
+      const [quoteRes, finRes] = await Promise.all([
+        fetchStockQuote(cleanSym, exch),
+        fetchStockFinancials(cleanSym, exch),
+      ]);
+      applyFetchedStockData(cleanSym, exch, quoteRes, finRes);
+    },
+    [applyFetchedStockData]
+  );
+
+  useEffect(() => {
+    if (!initialSymbol) return;
+    const cleanSym = initialSymbol.trim().toUpperCase();
+    if (!cleanSym) return;
+    const controller = new AbortController();
+
+    Promise.all([
+      fetchStockQuote(cleanSym, initialExchange, controller.signal),
+      fetchStockFinancials(cleanSym, initialExchange, controller.signal),
+    ]).then(([quoteRes, finRes]) => {
+      if (!controller.signal.aborted) {
+        applyFetchedStockData(cleanSym, initialExchange, quoteRes, finRes);
+      }
+    });
+
+    return () => controller.abort();
+  }, [initialSymbol, initialExchange, applyFetchedStockData]);
+
+  const handleStockSearchInput = async (val: string) => {
+    setStockQuery(val);
+    setDropdownOpen(true);
+    if (val.trim().length < 2) {
+      setRemoteHits([]);
+      return;
+    }
+    const res = await searchMarketEquities(val.trim());
+    if (res.ok && res.data) {
+      setRemoteHits(res.data.filter(item => item.type === 'EQUITY'));
+    }
+  };
+
+  const stockSuggestions = useMemo(() => {
+    const local = searchLocalUniverse(stockQuery, 6).filter(i => i.type === 'EQUITY');
+    const map = new Map<string, SearchEquityResult>();
+    for (const i of local) map.set(i.symbol, i);
+    for (const r of remoteHits) {
+      if (!map.has(r.symbol)) map.set(r.symbol, r);
+    }
+    return Array.from(map.values()).slice(0, 8);
+  }, [stockQuery, remoteHits]);
 
   // Calculations
   const calculatedPE = peEps > 0 ? (pePrice / peEps).toFixed(1) : 'N/A';
@@ -73,6 +251,108 @@ export const RatioCalculators: React.FC = () => {
         <div className="text-[11px] font-mono text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20 self-start">
           Pedagogical Tool Only
         </div>
+      </div>
+
+      {/* Optional NSE/BSE Stock Pre-Fill Search Bar */}
+      <div className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 uppercase">
+              Load NSE / BSE Stock Figures into Calculators
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
+              Search any NSE/BSE equity to pre-fill available delayed/EOD price and reported filing inputs without altering sample defaults when fields are absent.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-xs font-mono self-start">
+            {(['NSE', 'BSE'] as const).map(ex => (
+              <button
+                key={ex}
+                type="button"
+                onClick={() => setStockExchange(ex)}
+                className={`px-2.5 py-1 rounded font-bold transition-colors ${
+                  stockExchange === ex
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {ex}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={stockQuery}
+                onFocus={() => setDropdownOpen(true)}
+                onChange={e => void handleStockSearchInput(e.target.value)}
+                placeholder="Search stock (e.g., RELIANCE, TCS, HDFCBANK, INFY)..."
+                className="w-full pl-9 pr-3 py-2 rounded-lg bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={loadingStock || !stockQuery.trim()}
+              onClick={() => void loadStockIntoCalculators(stockQuery, stockExchange)}
+              className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-mono text-xs font-bold disabled:opacity-50 inline-flex items-center gap-1.5"
+            >
+              {loadingStock && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Load Data</span>
+            </button>
+          </div>
+
+          {dropdownOpen && stockSuggestions.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {stockSuggestions.map(s => (
+                <button
+                  key={s.symbol}
+                  type="button"
+                  onClick={() => void loadStockIntoCalculators(s.symbol, stockExchange)}
+                  className="px-2.5 py-1 rounded-md bg-white dark:bg-dark-card hover:bg-emerald-700 hover:text-white border border-[#E8E2D5] dark:border-dark-border text-[11px] font-mono transition-colors"
+                >
+                  <span className="font-bold">{s.symbol}</span>{' '}
+                  <span className="opacity-70">· {s.sector}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {loadError && (
+          <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[11px] font-mono">
+            {loadError}
+          </div>
+        )}
+
+        {loadedStockInfo && (
+          <div className="space-y-2 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <div>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  Loaded {loadedStockInfo.exchange}:{loadedStockInfo.symbol}
+                </span>{' '}
+                <span className="text-slate-500">({loadedStockInfo.name})</span>
+                <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                  Populated: {loadedStockInfo.notes.join(' · ')}
+                </div>
+              </div>
+              <Link
+                to={`/stocks/${loadedStockInfo.exchange}/${encodeURIComponent(loadedStockInfo.symbol)}`}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
+              >
+                <span>Open Stock Page</span>
+                <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
+            <QuoteAttributionBadge provenance={loadedStockInfo.provenance} compact />
+          </div>
+        )}
       </div>
 
       {/* Tabs */}

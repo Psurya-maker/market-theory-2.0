@@ -1,12 +1,21 @@
 import React from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RatioCalculators } from '../components/fundamental/RatioCalculators';
 import { FinancialStatementsViewer } from '../components/fundamental/FinancialStatementsViewer';
 import { FUNDAMENTAL_TOPICS } from '../data/fundamentalData';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import { PieChart, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import type { ExchangeCode } from '../types/market';
 
 export const FundamentalAnalysisPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const initialSymbol = searchParams.get('symbol') || undefined;
+  const initialExchange: ExchangeCode =
+    searchParams.get('exchange')?.toUpperCase() === 'BSE' ? 'BSE' : 'NSE';
+  const rawPrice = Number(searchParams.get('price'));
+  const rawEps = Number(searchParams.get('eps'));
+  const initialPrice = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : undefined;
+  const initialEps = Number.isFinite(rawEps) && rawEps > 0 ? rawEps : undefined;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
       {/* Header */}
@@ -40,7 +49,12 @@ export const FundamentalAnalysisPage: React.FC = () => {
           </p>
         </div>
 
-        <RatioCalculators />
+        <RatioCalculators
+          initialSymbol={initialSymbol}
+          initialExchange={initialExchange}
+          initialPrice={initialPrice}
+          initialEps={initialEps}
+        />
       </section>
 
       {/* 2. THE THREE FINANCIAL STATEMENTS VIEWER */}

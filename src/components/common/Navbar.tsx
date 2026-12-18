@@ -19,11 +19,16 @@ import {
   User,
   LogOut,
   FlaskConical,
-  GraduationCap
+  GraduationCap,
+  Activity,
+  Newspaper,
+  Bookmark
 } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { useProgress } from '../../hooks/useProgress';
 import { useAuth } from '../../hooks/useAuth';
+import { useWatchlist } from '../../hooks/useWatchlist';
+import { MarketPulseBar } from '../market/MarketPulseBar';
 
 interface NavbarProps {
   onOpenSearch: () => void;
@@ -31,12 +36,14 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [marketsDropdownOpen, setMarketsDropdownOpen] = useState(false);
   const [labsDropdownOpen, setLabsDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   const { isDark, toggleTheme } = useTheme();
   const { completedLessonsCount, totalLessons, syncStatus } = useProgress();
   const { user, userProfile, isAuthenticated, signOutUser } = useAuth();
+  const { activeList } = useWatchlist();
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -45,11 +52,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
   if (location.pathname !== prevPathname) {
     setPrevPathname(location.pathname);
     if (mobileMenuOpen) setMobileMenuOpen(false);
+    if (marketsDropdownOpen) setMarketsDropdownOpen(false);
     if (labsDropdownOpen) setLabsDropdownOpen(false);
     if (userDropdownOpen) setUserDropdownOpen(false);
   }
 
   const isActive = (path: string) => location.pathname === path;
+  const isMarketsActive =
+    location.pathname.startsWith('/markets') || location.pathname.startsWith('/stocks');
   const isLabsActive = [
     '/fundamentals',
     '/technical-analysis',
@@ -58,7 +68,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
     '/simulator'
   ].includes(location.pathname);
 
-  const displayName = userProfile?.displayName || (user as any)?.displayName || 'Market Learner';
+  const displayName = userProfile?.displayName || (user as { displayName?: string } | null)?.displayName || 'Market Learner';
 
   const handleLogout = async () => {
     await signOutUser();
@@ -83,27 +93,116 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                 MARKET <span className="text-emerald-700 dark:text-emerald-400 font-serif italic">THEORY</span>
               </span>
               <span className="hidden sm:block text-[9px] font-mono tracking-widest uppercase text-slate-500 dark:text-slate-400 -mt-0.5">
-                Financial Education
+                NSE/BSE &amp; Financial Education
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 text-xs font-mono">
+          <nav className="hidden lg:flex items-center gap-1 text-xs font-mono">
+            {/* Markets Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setMarketsDropdownOpen(true)}
+              onMouseLeave={() => setMarketsDropdownOpen(false)}
+            >
+              <button
+                type="button"
+                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 focus:outline-none ${
+                  isMarketsActive
+                    ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-dark-card'
+                }`}
+                onClick={() => setMarketsDropdownOpen(prev => !prev)}
+              >
+                <Activity className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Markets</span>
+                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${marketsDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {marketsDropdownOpen && (
+                <div className="absolute left-0 mt-1 w-64 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial-lg py-2 z-50">
+                  <div className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                    NSE &amp; BSE Terminal
+                  </div>
+                  <Link
+                    to="/markets"
+                    className="flex items-center gap-3 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <Activity className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 font-sans">
+                        Market Overview
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Indices, breadth, movers &amp; filings
+                      </div>
+                    </div>
+                  </Link>
+                  <Link
+                    to="/markets/indices"
+                    className="flex items-center gap-3 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <BarChart2 className="w-4 h-4 text-blue-500 shrink-0" />
+                    <div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 font-sans">
+                        NSE &amp; BSE Indices
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Nifty 50, Sensex &amp; sectoral indices
+                      </div>
+                    </div>
+                  </Link>
+                  <Link
+                    to="/markets/movers"
+                    className="flex items-center gap-3 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <TrendingUp className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 font-sans">
+                        Gainers, Losers &amp; Sectors
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Top movers &amp; sectoral performance
+                      </div>
+                    </div>
+                  </Link>
+                  <Link
+                    to="/markets/news"
+                    className="flex items-center gap-3 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <Newspaper className="w-4 h-4 text-amber-500 shrink-0" />
+                    <div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 font-sans">
+                        News &amp; Corporate Filings
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Official exchange RSS &amp; market press
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+              )}
+            </div>
+
             <Link
-              to="/"
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                isActive('/')
+              to="/watchlists"
+              className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+                isActive('/watchlists')
                   ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-dark-card'
               }`}
             >
-              Home
+              <Bookmark className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Watchlists</span>
+              <span className="text-[10px] px-1.5 rounded bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-slate-600 dark:text-slate-300">
+                {activeList.items.length}
+              </span>
             </Link>
 
             <Link
               to="/learn"
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
                 isActive('/learn') || location.pathname.startsWith('/learn/')
                   ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-dark-card'
@@ -124,7 +223,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
               onMouseLeave={() => setLabsDropdownOpen(false)}
             >
               <button
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 focus:outline-none ${
+                type="button"
+                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 focus:outline-none ${
                   isLabsActive
                     ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-dark-card'
@@ -132,7 +232,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                 onClick={() => setLabsDropdownOpen(!labsDropdownOpen)}
               >
                 <FlaskConical className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>Market Labs</span>
+                <span>Labs</span>
                 <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${labsDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
@@ -152,7 +252,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                         Market Fundamentals
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                        Exchange clearing & order books
+                        Exchange clearing &amp; order books
                       </div>
                     </div>
                   </Link>
@@ -167,7 +267,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                         Technical Analysis Lab
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                        Candlestick patterns & oscillators
+                        Candlestick patterns &amp; oscillators
                       </div>
                     </div>
                   </Link>
@@ -182,7 +282,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                         Fundamental Analysis
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                        3-statement financials & ratios
+                        3-statement financials &amp; ratios
                       </div>
                     </div>
                   </Link>
@@ -197,7 +297,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                         Risk Management
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                        Capital preservation & sizing
+                        Capital preservation &amp; sizing
                       </div>
                     </div>
                   </Link>
@@ -224,7 +324,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
             <Link
               to="/quizzes"
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
                 isActive('/quizzes') || location.pathname.startsWith('/quizzes/')
                   ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-dark-card'
@@ -236,7 +336,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
             <Link
               to="/glossary"
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+              className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors ${
                 isActive('/glossary')
                   ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-dark-card'
@@ -248,8 +348,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             {isAuthenticated && (
               <Link
                 to="/dashboard"
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
-                  isActive('/dashboard')
+                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+                  isActive('/dashboard') || isActive('/dashboard/bookmarks')
                     ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-dark-card'
                 }`}
@@ -264,12 +364,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
           <div className="flex items-center gap-2">
             {/* Search Trigger */}
             <button
+              type="button"
               onClick={onOpenSearch}
               className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-paper-100 dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border transition-colors"
-              title="Search topics (⌘K or Ctrl+K)"
+              title="Search stocks & topics (⌘K or Ctrl+K)"
             >
               <Search className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span className="hidden md:inline font-mono">Search</span>
+              <span className="hidden xl:inline font-mono">Search Stocks &amp; Docs</span>
+              <span className="hidden md:inline xl:hidden font-mono">Search</span>
               <kbd className="hidden md:inline-block font-mono text-[9px] bg-white dark:bg-dark-surface px-1.5 py-0.5 rounded text-slate-500 dark:text-slate-400 border border-[#E8E2D5] dark:border-dark-border">
                 ⌘K
               </kbd>
@@ -277,6 +379,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
             {/* Dark/Light Theme Toggle */}
             <button
+              type="button"
               onClick={toggleTheme}
               className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-card border border-[#E8E2D5] dark:border-dark-border transition-colors focus:outline-none"
               aria-label="Toggle color theme"
@@ -290,13 +393,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
             {/* AUTH STATE AREA */}
             {isAuthenticated ? (
-              /* Authenticated User Avatar Dropdown */
               <div
                 className="relative"
                 onMouseEnter={() => setUserDropdownOpen(true)}
                 onMouseLeave={() => setUserDropdownOpen(false)}
               >
                 <button
+                  type="button"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-lg bg-paper-100 dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-500/40 transition-all focus:outline-none"
                 >
@@ -313,7 +416,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                   <div className="absolute right-0 mt-1 w-52 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial-lg py-2 z-50 font-mono text-xs">
                     <div className="px-3.5 py-2 border-b border-[#E8E2D5] dark:border-dark-border/60">
                       <div className="font-bold text-slate-900 dark:text-white truncate">{displayName}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{(user as any)?.email || ''}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{(user as { email?: string } | null)?.email || ''}</div>
                       {syncStatus === 'synced' && (
                         <div className="text-[9px] text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -331,6 +434,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                     </Link>
 
                     <Link
+                      to="/watchlists"
+                      className="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-paper-100 dark:hover:bg-dark-surface"
+                    >
+                      <Bookmark className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Watchlists</span>
+                    </Link>
+
+                    <Link
                       to="/profile"
                       className="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-paper-100 dark:hover:bg-dark-surface"
                     >
@@ -341,6 +452,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                     <div className="border-t border-[#E8E2D5] dark:border-dark-border/60 my-1"></div>
 
                     <button
+                      type="button"
                       onClick={handleLogout}
                       className="w-full text-left flex items-center gap-2 px-3.5 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
                     >
@@ -351,7 +463,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                 )}
               </div>
             ) : (
-              /* Unauthenticated Sign In Buttons */
               <div className="hidden sm:flex items-center gap-2 font-mono text-xs">
                 <Link
                   to="/login"
@@ -370,6 +481,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
             {/* Mobile Hamburger Button */}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-card focus:outline-none"
               aria-label="Toggle navigation menu"
@@ -380,9 +492,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
         </div>
       </div>
 
+      {/* Collapsible Market Pulse Ticker Strip */}
+      <MarketPulseBar />
+
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white dark:bg-dark-card border-b border-[#E8E2D5] dark:border-dark-border px-4 pt-2 pb-6 space-y-3 font-mono text-xs animate-in fade-in duration-150">
+        <div className="lg:hidden bg-white dark:bg-dark-card border-b border-[#E8E2D5] dark:border-dark-border px-4 pt-2 pb-6 space-y-3 font-mono text-xs max-h-[80vh] overflow-y-auto animate-in fade-in duration-150">
           {isAuthenticated ? (
             <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface flex items-center justify-between border border-[#E8E2D5] dark:border-dark-border">
               <div className="flex items-center gap-2.5">
@@ -391,10 +506,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                 </div>
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white">{displayName}</div>
-                  <div className="text-[10px] text-slate-400 truncate max-w-[180px]">{(user as any)?.email}</div>
+                  <div className="text-[10px] text-slate-400 truncate max-w-[180px]">{(user as { email?: string } | null)?.email}</div>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={handleLogout}
                 className="text-[11px] text-rose-500 hover:underline"
               >
@@ -418,7 +534,37 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             </div>
           )}
 
+          {/* NSE & BSE Markets Drawer Section */}
           <div className="space-y-1">
+            <div className="px-3 pb-1 text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400">
+              NSE &amp; BSE Markets Terminal
+            </div>
+            <Link to="/markets" className="flex items-center gap-2 px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
+              <Activity className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Market Overview</span>
+            </Link>
+            <Link to="/markets/indices" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
+              <BarChart2 className="w-3.5 h-3.5 text-blue-500" />
+              <span>NSE &amp; BSE Indices</span>
+            </Link>
+            <Link to="/markets/movers" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
+              <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
+              <span>Gainers, Losers &amp; Sectors</span>
+            </Link>
+            <Link to="/markets/news" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
+              <Newspaper className="w-3.5 h-3.5 text-amber-500" />
+              <span>News &amp; Corporate Filings</span>
+            </Link>
+            <Link to="/watchlists" className="flex items-center justify-between px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
+              <span className="flex items-center gap-2">
+                <Bookmark className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Watchlists</span>
+              </span>
+              <span className="text-[10px] text-slate-400">{activeList.items.length}</span>
+            </Link>
+          </div>
+
+          <div className="pt-2 border-t border-[#E8E2D5] dark:border-dark-border/60 space-y-1">
             <Link
               to="/"
               className="flex items-center gap-2 px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-paper-100 dark:hover:bg-dark-surface"
@@ -443,65 +589,41 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             <div className="px-3 pb-1 text-[10px] uppercase font-bold text-slate-400">
               Interactive Market Labs
             </div>
-            <Link
-              to="/fundamentals"
-              className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded"
-            >
+            <Link to="/fundamentals" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <BarChart2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>Market Fundamentals</span>
             </Link>
-            <Link
-              to="/technical-analysis"
-              className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded"
-            >
+            <Link to="/technical-analysis" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <TrendingUp className="w-3.5 h-3.5 text-blue-500" />
               <span>Technical Analysis Lab</span>
             </Link>
-            <Link
-              to="/fundamental-analysis"
-              className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded"
-            >
+            <Link to="/fundamental-analysis" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <PieChart className="w-3.5 h-3.5 text-purple-500" />
               <span>Fundamental Analysis</span>
             </Link>
-            <Link
-              to="/risk-management"
-              className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded"
-            >
+            <Link to="/risk-management" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
               <span>Risk Management</span>
             </Link>
-            <Link
-              to="/simulator"
-              className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded"
-            >
+            <Link to="/simulator" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <Terminal className="w-3.5 h-3.5 text-emerald-600" />
               <span>Market Simulator</span>
             </Link>
           </div>
 
           <div className="pt-2 border-t border-[#E8E2D5] dark:border-dark-border/60 space-y-1">
-            <Link
-              to="/quizzes"
-              className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded"
-            >
+            <Link to="/quizzes" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <GraduationCap className="w-3.5 h-3.5 text-gold-500" />
               <span>Quizzes (5 Assessments)</span>
             </Link>
-            <Link
-              to="/glossary"
-              className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded"
-            >
+            <Link to="/glossary" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <Layers className="w-3.5 h-3.5 text-blue-500" />
               <span>Financial Glossary</span>
             </Link>
             {isAuthenticated && (
-              <Link
-                to="/dashboard"
-                className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded"
-              >
+              <Link to="/dashboard" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
                 <Award className="w-3.5 h-3.5 text-gold-500" />
-                <span>Dashboard & Bookmarks</span>
+                <span>Dashboard &amp; Bookmarks</span>
               </Link>
             )}
           </div>

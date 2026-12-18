@@ -80,7 +80,7 @@ async function fetchSingleFeed(cfg: FeedSourceConfig): Promise<CorporateAnnounce
         'User-Agent': BROWSER_UA,
         Accept: 'application/rss+xml, application/xml, text/xml',
       },
-      signal: AbortSignal.timeout(5500),
+      signal: AbortSignal.timeout(7500),
     });
     if (!res.ok) return [];
     const xml = await res.text();

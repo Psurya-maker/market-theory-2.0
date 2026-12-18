@@ -9,6 +9,9 @@ import {
   enrichCandlesWithIndicators,
 } from '../src/lib/indicators.ts';
 import { resolveInstrument, normalizeExchange } from '../api/_lib/instrumentDirectory.ts';
+import { parseRssItems, toIsoTimestampSafe, decodeXmlEntities } from '../api/_lib/xml.ts';
+import { formatCrores, formatInr, formatVolumeCompact, getDelayStatusMeta } from '../src/lib/formatMarket.ts';
+import { searchLocalUniverse } from '../src/data/nseBseUniverse.ts';
 
 test('SMA computes exact sliding window averages', () => {
   const sma = calculateSMA([10, 20, 30, 40, 50], 3);
@@ -96,4 +99,46 @@ test('Instrument resolver strictly scopes symbols to NSE and BSE', () => {
   assert.equal(nifty?.isIndex, true);
 
   assert.equal(resolveInstrument('INVALID SYMBOL!!'), null);
+});
+
+test('XML and RSS parser decodes entities and parses NSE IST timestamps', () => {
+  assert.equal(decodeXmlEntities('<![CDATA[Tata &amp; Sons]]>'), 'Tata & Sons');
+  const iso = toIsoTimestampSafe('18-Dec-2026 18:43:53');
+  assert.equal(iso, '2026-12-18T13:13:53.000Z');
+
+  const xml = `
+    <rss version="2.0"><channel>
+      <item>
+        <title>Infosys Limited</title>
+        <link>https://nsearchives.nseindia.com/test.xml</link>
+        <description>Infosys &amp; Board Meeting |SUBJECT: Board Meeting</description>
+        <pubDate>18-Dec-2026 18:43:53</pubDate>
+      </item>
+    </channel></rss>
+  `;
+  const items = parseRssItems(xml, 10);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].title, 'Infosys Limited');
+  assert.equal(items[0].description, 'Infosys & Board Meeting |SUBJECT: Board Meeting');
+});
+
+test('Market formatters handle null/missing values without fabricating numbers and enforce non-live delay badges', () => {
+  assert.equal(formatInr(null), '—');
+  assert.equal(formatInr(1246.5), '₹1,246.50');
+  assert.equal(formatCrores(undefined), '—');
+  assert.equal(formatCrores(150000), '₹1.50 L Cr');
+  assert.equal(formatVolumeCompact(17645929), '1.76 Cr');
+
+  for (const status of ['DELAYED_15M', 'EOD', 'PREVIOUS_CLOSE', 'OFFICIAL_FILING', 'RSS_SYNDICATED', 'UNAVAILABLE']) {
+    const meta = getDelayStatusMeta(status);
+    assert.ok(meta.badgeText.length > 0);
+    assert.equal(/\blive\b/i.test(meta.badgeText), false);
+  }
+});
+
+test('Local NSE/BSE search ranks exact ticker matches first', () => {
+  const hits = searchLocalUniverse('TCS', 5);
+  assert.ok(hits.length > 0);
+  assert.equal(hits[0].symbol, 'TCS');
+  assert.deepEqual(hits[0].exchanges, ['NSE', 'BSE']);
 });
