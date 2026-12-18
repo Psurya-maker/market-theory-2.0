@@ -1,33 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy, ComponentType } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
-import { SearchModal } from './components/common/SearchModal';
 import { AuthPromptModal } from './components/common/AuthPromptModal';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { PageSkeleton } from './components/common/PageSkeleton';
 import { AuthProvider } from './context/AuthContext';
 import { SimulatorProvider } from './context/SimulatorContext';
 import { ProgressProvider } from './context/ProgressContext';
 import { useProgress } from './hooks/useProgress';
 
-// Pages
-import { HomePage } from './pages/HomePage';
-import { LearnPage } from './pages/LearnPage';
-import { LessonDetailPage } from './pages/LessonDetailPage';
-import { MarketFundamentalsPage } from './pages/MarketFundamentalsPage';
-import { TechnicalAnalysisPage } from './pages/TechnicalAnalysisPage';
-import { FundamentalAnalysisPage } from './pages/FundamentalAnalysisPage';
-import { RiskManagementPage } from './pages/RiskManagementPage';
-import { SimulatorPage } from './pages/SimulatorPage';
-import { QuizCenterPage } from './pages/QuizCenterPage';
-import { QuizDetailPage } from './pages/QuizDetailPage';
-import { GlossaryPage } from './pages/GlossaryPage';
-import { AboutPage } from './pages/AboutPage';
-import { ProgressPage } from './pages/ProgressPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { DashboardPage } from './pages/DashboardPage';
+function lazyNamed<T extends ComponentType<Record<string, never>> | ComponentType<unknown>>(
+  loader: () => Promise<Record<string, unknown>>,
+  exportName: string
+) {
+  return lazy(async () => {
+    const mod = await loader();
+    return { default: mod[exportName] as T };
+  });
+}
+
+const SearchModal = lazy(() =>
+  import('./components/common/SearchModal').then(m => ({ default: m.SearchModal }))
+);
+
+// Lazy-loaded pages for route-level code splitting
+const HomePage = lazyNamed(() => import('./pages/HomePage'), 'HomePage');
+const LearnPage = lazyNamed(() => import('./pages/LearnPage'), 'LearnPage');
+const LessonDetailPage = lazyNamed(() => import('./pages/LessonDetailPage'), 'LessonDetailPage');
+const MarketFundamentalsPage = lazyNamed(() => import('./pages/MarketFundamentalsPage'), 'MarketFundamentalsPage');
+const TechnicalAnalysisPage = lazyNamed(() => import('./pages/TechnicalAnalysisPage'), 'TechnicalAnalysisPage');
+const FundamentalAnalysisPage = lazyNamed(() => import('./pages/FundamentalAnalysisPage'), 'FundamentalAnalysisPage');
+const RiskManagementPage = lazyNamed(() => import('./pages/RiskManagementPage'), 'RiskManagementPage');
+const SimulatorPage = lazyNamed(() => import('./pages/SimulatorPage'), 'SimulatorPage');
+const QuizCenterPage = lazyNamed(() => import('./pages/QuizCenterPage'), 'QuizCenterPage');
+const QuizDetailPage = lazyNamed(() => import('./pages/QuizDetailPage'), 'QuizDetailPage');
+const GlossaryPage = lazyNamed(() => import('./pages/GlossaryPage'), 'GlossaryPage');
+const AboutPage = lazyNamed(() => import('./pages/AboutPage'), 'AboutPage');
+const ProgressPage = lazyNamed(() => import('./pages/ProgressPage'), 'ProgressPage');
+const LoginPage = lazyNamed(() => import('./pages/LoginPage'), 'LoginPage');
+const RegisterPage = lazyNamed(() => import('./pages/RegisterPage'), 'RegisterPage');
+const ForgotPasswordPage = lazyNamed(() => import('./pages/ForgotPasswordPage'), 'ForgotPasswordPage');
+const ProfilePage = lazyNamed(() => import('./pages/ProfilePage'), 'ProfilePage');
+const DashboardPage = lazyNamed(() => import('./pages/DashboardPage'), 'DashboardPage');
 
 // Scroll to top on route change component
 const ScrollToTop: React.FC = () => {
@@ -44,6 +59,7 @@ const ScrollToTop: React.FC = () => {
 const AppContent: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const { showAuthPrompt, setShowAuthPrompt } = useProgress();
+  const location = useLocation();
 
   // Global keyboard shortcut for search (⌘K / Ctrl+K)
   useEffect(() => {
@@ -62,33 +78,41 @@ const AppContent: React.FC = () => {
       <Navbar onOpenSearch={() => setSearchOpen(true)} />
 
       <main className="flex-1 w-full">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/learn" element={<LearnPage />} />
-          <Route path="/learn/:lessonId" element={<LessonDetailPage />} />
-          <Route path="/fundamentals" element={<MarketFundamentalsPage />} />
-          <Route path="/technical-analysis" element={<TechnicalAnalysisPage />} />
-          <Route path="/fundamental-analysis" element={<FundamentalAnalysisPage />} />
-          <Route path="/risk-management" element={<RiskManagementPage />} />
-          <Route path="/simulator" element={<SimulatorPage />} />
-          <Route path="/quizzes" element={<QuizCenterPage />} />
-          <Route path="/quizzes/:quizId" element={<QuizDetailPage />} />
-          <Route path="/glossary" element={<GlossaryPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/progress" element={<ProgressPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/dashboard/bookmarks" element={<DashboardPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          {/* Fallback route */}
-          <Route path="*" element={<HomePage />} />
-        </Routes>
+        <ErrorBoundary key={location.pathname}>
+          <Suspense fallback={<PageSkeleton />}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/learn" element={<LearnPage />} />
+              <Route path="/learn/:lessonId" element={<LessonDetailPage />} />
+              <Route path="/fundamentals" element={<MarketFundamentalsPage />} />
+              <Route path="/technical-analysis" element={<TechnicalAnalysisPage />} />
+              <Route path="/fundamental-analysis" element={<FundamentalAnalysisPage />} />
+              <Route path="/risk-management" element={<RiskManagementPage />} />
+              <Route path="/simulator" element={<SimulatorPage />} />
+              <Route path="/quizzes" element={<QuizCenterPage />} />
+              <Route path="/quizzes/:quizId" element={<QuizDetailPage />} />
+              <Route path="/glossary" element={<GlossaryPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/progress" element={<ProgressPage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/dashboard/bookmarks" element={<DashboardPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              {/* Fallback route */}
+              <Route path="*" element={<HomePage />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       <Footer />
-      <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+        </Suspense>
+      )}
       <AuthPromptModal
         isOpen={showAuthPrompt}
         onClose={() => setShowAuthPrompt(false)}
