@@ -1,5 +1,5 @@
-import { setCacheHeaders, setNoStoreHeaders } from './cache';
-import type { ApiEnvelope, ApiRequest, ApiResponse } from './types';
+import { setCacheHeaders, setNoStoreHeaders } from './cache.js';
+import type { ApiEnvelope, ApiRequest, ApiResponse } from './types.js';
 
 export function firstQueryParam(req: ApiRequest, key: string): string | undefined {
   const val = req.query?.[key];

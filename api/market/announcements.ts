@@ -1,6 +1,6 @@
-import { firstQueryParam, rejectNonGet, sendEnvelope } from '../_lib/http';
-import { getAnnouncementsFeed } from '../_lib/marketService';
-import type { AnnouncementCategory, ApiRequest, ApiResponse, ExchangeCode } from '../_lib/types';
+import { firstQueryParam, rejectNonGet, sendEnvelope } from '../_lib/http.js';
+import { getAnnouncementsFeed } from '../_lib/marketService.js';
+import type { AnnouncementCategory, ApiRequest, ApiResponse, ExchangeCode } from '../_lib/types.js';
 
 const VALID_CATEGORIES = new Set<AnnouncementCategory>([
   'Announcements',

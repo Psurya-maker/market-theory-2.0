@@ -1,7 +1,7 @@
 import {
   runWithConcurrency,
   withCachedFetch,
-} from './cache';
+} from './cache.js';
 import {
   CURATED_EQUITIES,
   getCuratedEquityDirectory,
@@ -9,18 +9,18 @@ import {
   type IndexDefinition,
   normalizeExchange,
   resolveInstrument,
-} from './instrumentDirectory';
+} from './instrumentDirectory.js';
 import {
   fetchDownstoxBreadthCsv,
   fetchDownstoxFiiDiiCsv,
   fetchDownstoxIndexValuationCsv,
   fetchDownstoxMtfRatesCsv,
-} from './providers/downstoxCsv';
+} from './providers/downstoxCsv.js';
 import {
   buildCompanyOfficialLinks,
   getIndianMarketSessionStatus,
   OFFICIAL_EXCHANGE_PORTALS,
-} from './providers/nseBseOfficial';
+} from './providers/nseBseOfficial.js';
 import type {
   AnnouncementCategory,
   ApiEnvelope,
@@ -40,7 +40,7 @@ import type {
   SearchEquityResult,
   SectorPerformanceItem,
   StockFinancialsPayload,
-} from './types';
+} from './types.js';
 
 function restrictedFeedProvenance(
   exchange: ExchangeCode | 'NSE/BSE',

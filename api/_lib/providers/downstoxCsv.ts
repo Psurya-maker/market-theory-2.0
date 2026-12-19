@@ -4,7 +4,7 @@ import type {
   MarketBreadthPoint,
   MarketProvenance,
   MtfBrokerRate,
-} from '../types';
+} from '../types.js';
 
 const DOWNSTOX_ATTRIBUTION_NOTE =
   'Republished with attribution to Downstox (downstox.com/data) under its open CSV republication terms. Underlying exchange facts remain subject to NSE/BSE terms.';

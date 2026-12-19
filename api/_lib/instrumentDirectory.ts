@@ -1,4 +1,4 @@
-import type { ExchangeCode, SearchEquityResult } from './types';
+import type { ExchangeCode, SearchEquityResult } from './types.js';
 
 export interface IndexDefinition {
   id: string;

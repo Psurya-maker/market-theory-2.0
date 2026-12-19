@@ -2,9 +2,9 @@ import {
   checkTutorRateLimit,
   generateTutorResponse,
   validateTutorRequestBody,
-} from '../_lib/aiTutor';
-import { setNoStoreHeaders } from '../_lib/cache';
-import type { ApiRequest, ApiResponse } from '../_lib/types';
+} from '../_lib/aiTutor.js';
+import { setNoStoreHeaders } from '../_lib/cache.js';
+import type { ApiRequest, ApiResponse } from '../_lib/types.js';
 
 const MAX_BODY_BYTES = 48 * 1024;
 

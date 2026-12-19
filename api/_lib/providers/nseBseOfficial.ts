@@ -1,4 +1,4 @@
-import type { OfficialExchangeLink } from '../types';
+import type { OfficialExchangeLink } from '../types.js';
 
 /**
  * Official NSE, BSE, SEBI, and RBI public portals.

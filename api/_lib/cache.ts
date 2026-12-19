@@ -1,4 +1,4 @@
-import type { ApiEnvelope, ApiResponse, MarketProvenance } from './types';
+import type { ApiEnvelope, ApiResponse, MarketProvenance } from './types.js';
 
 interface MemoryCacheEntry<T> {
   value: T;
