@@ -4,303 +4,254 @@ import {
 } from './cache';
 import {
   CURATED_EQUITIES,
-  getNseEquityDirectory,
+  getCuratedEquityDirectory,
   INDEX_DEFINITIONS,
+  type IndexDefinition,
   normalizeExchange,
   resolveInstrument,
 } from './instrumentDirectory';
-import { fetchGoogleNewsIndiaRss } from './providers/googleNewsRss';
 import {
-  fetchOfficialAnnouncements,
+  fetchDownstoxBreadthCsv,
+  fetchDownstoxFiiDiiCsv,
+  fetchDownstoxIndexValuationCsv,
+  fetchDownstoxMtfRatesCsv,
+} from './providers/downstoxCsv';
+import {
+  buildCompanyOfficialLinks,
   getIndianMarketSessionStatus,
+  OFFICIAL_EXCHANGE_PORTALS,
 } from './providers/nseBseOfficial';
-import {
-  fetchTwelveDataDailyHistory,
-  fetchTwelveDataQuote,
-  isTwelveDataConfigured,
-} from './providers/twelveData';
-import {
-  fetchYahooFinancials,
-  fetchYahooHistory,
-  fetchYahooQuote,
-  searchYahooIndiaEquities,
-} from './providers/yahooFinance';
 import type {
   AnnouncementCategory,
   ApiEnvelope,
-  ChartRange,
-  CorporateAnnouncement,
   ExchangeCode,
+  FiiDiiFlowPoint,
   HistoryPayload,
   IndexSnapshot,
+  IndexValuationDetail,
+  MarketBreadthPoint,
   MarketOverviewPayload,
   MarketProvenance,
-  MoverItem,
   MoversPayload,
+  MtfBrokerRate,
   NewsArticle,
+  CorporateAnnouncement,
   QuoteData,
   SearchEquityResult,
   SectorPerformanceItem,
   StockFinancialsPayload,
 } from './types';
 
-function unavailableProvenance(exchange: ExchangeCode | 'NSE/BSE', provider: string): MarketProvenance {
+function restrictedFeedProvenance(
+  exchange: ExchangeCode | 'NSE/BSE',
+  providerLabel: string,
+  sourceUrl?: string
+): MarketProvenance {
   return {
-    provider,
+    provider: providerLabel,
     exchange,
     asOf: new Date().toISOString(),
     delayStatus: 'UNAVAILABLE',
-    delayLabel: 'Provider Unavailable',
+    delayLabel: 'Redistribution Restricted',
     isCached: false,
     isStale: false,
+    sourceUrl,
   };
 }
 
-export async function getStockQuote(
-  rawSymbol: string,
-  rawExchange?: string
-): Promise<ApiEnvelope<QuoteData>> {
-  const inst = resolveInstrument(rawSymbol, rawExchange);
-  if (!inst) {
-    return {
-      ok: false,
-      data: null,
-      provenance: unavailableProvenance('NSE', 'Market Theory Directory'),
-      error: {
-        code: 'INVALID_SYMBOL',
-        message: 'Provide a valid NSE or BSE ticker symbol (e.g., RELIANCE, TCS, NIFTY50).',
-        retryable: false,
-      },
-    };
+function medianOf(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) {
+    return Math.round(sorted[mid] * 100) / 100;
   }
-
-  return withCachedFetch<QuoteData>({
-    key: `quote:${inst.exchange}:${inst.symbol}`,
-    freshSeconds: 120,
-    staleSeconds: 21600,
-    unavailableProvenance: unavailableProvenance(inst.exchange, 'Yahoo Finance / Twelve Data'),
-    fetcher: async () => {
-      try {
-        return await fetchYahooQuote({
-          yahooSymbol: inst.yahooSymbol,
-          displaySymbol: inst.symbol,
-          exchange: inst.exchange,
-          fallbackName: inst.name,
-          sector: inst.sector,
-        });
-      } catch (primaryErr) {
-        if (!inst.isIndex && isTwelveDataConfigured()) {
-          const td = await fetchTwelveDataQuote({
-            symbol: inst.symbol,
-            exchange: inst.exchange,
-            fallbackName: inst.name,
-            sector: inst.sector,
-          });
-          if (td) return td;
-        }
-        throw primaryErr;
-      }
-    },
-  });
+  return Math.round(((sorted[mid - 1] + sorted[mid]) / 2) * 100) / 100;
 }
 
-export async function getStockHistory(
-  rawSymbol: string,
-  rawExchange: string | undefined,
-  rawRange: string | undefined
-): Promise<ApiEnvelope<HistoryPayload>> {
-  const inst = resolveInstrument(rawSymbol, rawExchange);
-  if (!inst) {
+async function loadIndexValuationEntry(def: IndexDefinition): Promise<IndexValuationDetail> {
+  if (!def.downstoxSlug) {
+    const emptySnapshot: IndexSnapshot = {
+      id: def.id,
+      symbol: def.symbol,
+      exchange: def.exchange,
+      name: def.name,
+      category: def.category,
+      sectorLabel: def.sectorLabel,
+      value: null,
+      previousClose: null,
+      change: null,
+      changePercent: null,
+      pe: null,
+      pb: null,
+      dividendYield: null,
+      peMedian10Y: null,
+      peMin10Y: null,
+      peMax10Y: null,
+      latestMonth: null,
+      dataAsOf: null,
+      seriesPreview: [],
+      officialUrl: def.officialUrl,
+      provenance: {
+        provider: `${def.exchange} Official Portal Link-Out`,
+        exchange: def.exchange,
+        asOf: new Date().toISOString(),
+        delayStatus: 'OFFICIAL_FILING',
+        delayLabel: 'Official Exchange Link-Out',
+        isCached: false,
+        isStale: false,
+        sourceUrl: def.officialUrl,
+      },
+    };
+    return { snapshot: emptySnapshot, history: [] };
+  }
+
+  const csvData = await fetchDownstoxIndexValuationCsv(def.downstoxSlug);
+  const points = csvData.points;
+  const latest = points[points.length - 1] || null;
+  const trailing10Y = points.slice(-120);
+  const validPe10Y = trailing10Y
+    .map(p => p.pe)
+    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+
+  const snapshot: IndexSnapshot = {
+    id: def.id,
+    symbol: def.symbol,
+    exchange: def.exchange,
+    name: def.name,
+    category: def.category,
+    sectorLabel: def.sectorLabel,
+    downstoxSlug: def.downstoxSlug,
+    value: null,
+    previousClose: null,
+    change: null,
+    changePercent: null,
+    pe: latest?.pe ?? null,
+    pb: latest?.pb ?? null,
+    dividendYield: latest?.dividendYield ?? null,
+    peMedian10Y: medianOf(validPe10Y),
+    peMin10Y: validPe10Y.length > 0 ? Math.min(...validPe10Y) : null,
+    peMax10Y: validPe10Y.length > 0 ? Math.max(...validPe10Y) : null,
+    latestMonth: latest?.month ?? null,
+    dataAsOf: csvData.dataAsOfLabel,
+    seriesPreview: points.slice(-24),
+    officialUrl: def.officialUrl,
+    provenance: csvData.provenance,
+  };
+
+  return { snapshot, history: points };
+}
+
+export async function getIndexValuationHistory(
+  rawSymbol: string
+): Promise<ApiEnvelope<IndexValuationDetail>> {
+  const inst = resolveInstrument(rawSymbol);
+  const def = INDEX_DEFINITIONS.find(
+    d =>
+      d.symbol === inst?.symbol ||
+      d.id.toUpperCase() === rawSymbol.trim().toUpperCase() ||
+      (d.downstoxSlug && d.downstoxSlug.toUpperCase() === rawSymbol.trim().toUpperCase())
+  );
+
+  if (!def) {
     return {
       ok: false,
       data: null,
-      provenance: unavailableProvenance('NSE', 'Market Theory Directory'),
+      provenance: restrictedFeedProvenance('NSE/BSE', 'Market Theory Index Directory'),
       error: {
-        code: 'INVALID_SYMBOL',
-        message: 'Provide a valid NSE or BSE ticker symbol.',
+        code: 'INDEX_NOT_FOUND',
+        message: 'Index valuation archive is currently indexed for covered NSE & BSE benchmarks.',
         retryable: false,
       },
     };
   }
 
-  const validRanges: ChartRange[] = ['1D', '5D', '1M', '6M', '1Y', '5Y', 'MAX'];
-  const normalizedRange = (rawRange || '1Y').trim().toUpperCase();
-  const range: ChartRange = validRanges.includes(normalizedRange as ChartRange)
-    ? (normalizedRange as ChartRange)
-    : '1Y';
-
-  const isIntraday = range === '1D' || range === '5D';
-
-  return withCachedFetch<HistoryPayload>({
-    key: `history:${inst.exchange}:${inst.symbol}:${range}`,
-    freshSeconds: isIntraday ? 120 : 1800,
+  return withCachedFetch<IndexValuationDetail>({
+    key: `downstox:indexval:v2:${def.id}`,
+    freshSeconds: 3600,
     staleSeconds: 86400,
-    unavailableProvenance: unavailableProvenance(inst.exchange, 'Yahoo Finance / Twelve Data'),
+    unavailableProvenance: restrictedFeedProvenance(
+      def.exchange,
+      'Downstox Free Data CSV (NSE Index Valuation)',
+      def.downstoxSlug ? `https://downstox.com/nifty-pe/${def.downstoxSlug}` : def.officialUrl
+    ),
     fetcher: async () => {
-      try {
-        return await fetchYahooHistory({
-          yahooSymbol: inst.yahooSymbol,
-          displaySymbol: inst.symbol,
-          exchange: inst.exchange,
-          range,
-        });
-      } catch (primaryErr) {
-        if (!inst.isIndex && !isIntraday && isTwelveDataConfigured()) {
-          const td = await fetchTwelveDataDailyHistory({
-            symbol: inst.symbol,
-            exchange: inst.exchange,
-            range,
-          });
-          if (td) return td;
-        }
-        throw primaryErr;
-      }
-    },
-  });
-}
-
-export async function getIndicesSnapshot(scope: 'core' | 'all' = 'core'): Promise<ApiEnvelope<IndexSnapshot[]>> {
-  const defs =
-    scope === 'all'
-      ? INDEX_DEFINITIONS
-      : INDEX_DEFINITIONS.filter(d =>
-          ['nifty50', 'sensex', 'banknifty', 'niftyit', 'niftynext50', 'nifty500', 'bse100', 'bse500'].includes(d.id)
-        );
-
-  return withCachedFetch<IndexSnapshot[]>({
-    key: `indices:${scope}`,
-    freshSeconds: 120,
-    staleSeconds: 21600,
-    unavailableProvenance: unavailableProvenance('NSE/BSE', 'Yahoo Finance (Delayed / EOD)'),
-    fetcher: async () => {
-      const results = await runWithConcurrency(defs, 8, async def => {
-        try {
-          const q = await fetchYahooQuote({
-            yahooSymbol: def.yahooSymbol,
-            displaySymbol: def.symbol,
-            exchange: def.exchange,
-            fallbackName: def.name,
-            sector: def.sectorLabel,
-          });
-          return {
-            id: def.id,
-            symbol: def.symbol,
-            exchange: def.exchange,
-            name: def.name,
-            category: def.category,
-            value: q.data.price,
-            previousClose: q.data.previousClose,
-            change: q.data.change,
-            changePercent: q.data.changePercent,
-            dayHigh: q.data.dayHigh,
-            dayLow: q.data.dayLow,
-            sparkline: q.data.sparkline || [],
-            provenance: q.provenance,
-          } satisfies IndexSnapshot;
-        } catch {
-          return {
-            id: def.id,
-            symbol: def.symbol,
-            exchange: def.exchange,
-            name: def.name,
-            category: def.category,
-            value: null,
-            previousClose: null,
-            change: null,
-            changePercent: null,
-            dayHigh: null,
-            dayLow: null,
-            sparkline: [],
-            provenance: unavailableProvenance(def.exchange, 'Yahoo Finance (Delayed / EOD)'),
-          } satisfies IndexSnapshot;
-        }
-      });
-
-      const valid = results.filter(r => r.value !== null);
-      if (valid.length === 0) {
-        throw new Error('Unable to fetch NSE/BSE index snapshots from free provider.');
-      }
-
+      const detail = await loadIndexValuationEntry(def);
       return {
-        data: results,
-        provenance: valid[0].provenance,
+        data: detail,
+        provenance: detail.snapshot.provenance,
       };
     },
   });
 }
 
-export async function getMarketMovers(
-  rawExchange?: string,
-  limitParam?: number
-): Promise<ApiEnvelope<MoversPayload>> {
-  const exchange = normalizeExchange(rawExchange);
-  const limit = Math.min(20, Math.max(3, limitParam || 10));
+export async function getIndicesSnapshot(
+  scope: 'core' | 'all' = 'core'
+): Promise<ApiEnvelope<IndexSnapshot[]>> {
+  const defs =
+    scope === 'all'
+      ? INDEX_DEFINITIONS
+      : INDEX_DEFINITIONS.filter(d =>
+          ['nifty50', 'sensex', 'banknifty', 'niftyit', 'niftynext50', 'nifty500', 'niftymid100', 'bse500'].includes(
+            d.id
+          )
+        );
 
-  const universe =
-    exchange === 'BSE'
-      ? CURATED_EQUITIES.filter(e => e.sensex30 || e.nifty50).slice(0, 35)
-      : CURATED_EQUITIES.filter(e => e.nifty50);
-
-  return withCachedFetch<MoversPayload>({
-    key: `movers:${exchange}:${limit}`,
-    freshSeconds: 180,
-    staleSeconds: 21600,
-    unavailableProvenance: unavailableProvenance(exchange, 'Yahoo Finance (Delayed / EOD)'),
+  return withCachedFetch<IndexSnapshot[]>({
+    key: `downstox:indices:v2:${scope}`,
+    freshSeconds: 1800,
+    staleSeconds: 86400,
+    unavailableProvenance: restrictedFeedProvenance(
+      'NSE/BSE',
+      'Downstox Free Data CSV Archive',
+      'https://downstox.com/data'
+    ),
     fetcher: async () => {
-      const quotes = await runWithConcurrency(universe, 10, async eq => {
-        const yahooSymbol = `${eq.symbol}.${exchange === 'BSE' ? 'BO' : 'NS'}`;
+      const snapshots = await runWithConcurrency(defs, 6, async def => {
         try {
-          const res = await fetchYahooQuote({
-            yahooSymbol,
-            displaySymbol: eq.symbol,
-            exchange,
-            fallbackName: eq.name,
-            sector: eq.sector,
-          });
-          if (
-            res.data.price === null ||
-            res.data.change === null ||
-            res.data.changePercent === null
-          ) {
-            return null;
-          }
-          const vol = res.data.volume ?? 0;
-          return {
-            symbol: eq.symbol,
-            exchange,
-            name: eq.name,
-            sector: eq.sector,
-            price: res.data.price,
-            change: res.data.change,
-            changePercent: res.data.changePercent,
-            volume: vol,
-            turnoverEstimate: Math.round(res.data.price * vol),
-            provenance: res.provenance,
-          } satisfies MoverItem;
+          const detail = await loadIndexValuationEntry(def);
+          return detail.snapshot;
         } catch {
-          return null;
+          return {
+            id: def.id,
+            symbol: def.symbol,
+            exchange: def.exchange,
+            name: def.name,
+            category: def.category,
+            sectorLabel: def.sectorLabel,
+            downstoxSlug: def.downstoxSlug,
+            value: null,
+            previousClose: null,
+            change: null,
+            changePercent: null,
+            pe: null,
+            pb: null,
+            dividendYield: null,
+            peMedian10Y: null,
+            peMin10Y: null,
+            peMax10Y: null,
+            latestMonth: null,
+            dataAsOf: null,
+            seriesPreview: [],
+            officialUrl: def.officialUrl,
+            provenance: restrictedFeedProvenance(def.exchange, 'Downstox CSV Archive', def.officialUrl),
+          } satisfies IndexSnapshot;
         }
       });
 
-      const valid = quotes.filter((item): item is MoverItem => item !== null);
-      if (valid.length === 0) {
-        throw new Error(`No ${exchange} constituent quotes available for movers computation.`);
-      }
-
-      const byGain = [...valid].sort((a, b) => b.changePercent - a.changePercent);
-      const byLoss = [...valid].sort((a, b) => a.changePercent - b.changePercent);
-      const byActivity = [...valid].sort((a, b) => b.turnoverEstimate - a.turnoverEstimate);
-
+      const downstoxProv = snapshots.find(s => s.downstoxSlug && s.pe !== null)?.provenance;
       return {
-        data: {
-          exchange,
-          universeName: exchange === 'BSE' ? 'BSE Blue-Chip Basket (35)' : 'NIFTY 50 Constituents',
-          constituentsEvaluated: valid.length,
-          gainers: byGain.slice(0, limit),
-          losers: byLoss.slice(0, limit),
-          mostActive: byActivity.slice(0, limit),
+        data: snapshots,
+        provenance: downstoxProv || {
+          provider: 'Downstox Free Data CSV Archive + Exchange Link-Outs',
+          exchange: 'NSE/BSE',
+          asOf: new Date().toISOString(),
+          delayStatus: 'MONTHLY_EOD',
+          delayLabel: 'Monthly Settled EOD CSV',
+          isCached: false,
+          isStale: false,
+          sourceUrl: 'https://downstox.com/data',
         },
-        provenance: valid[0].provenance,
       };
     },
   });
@@ -315,50 +266,213 @@ export async function getSectorPerformance(
   );
 
   return withCachedFetch<SectorPerformanceItem[]>({
-    key: `sectors:${filterExch}`,
-    freshSeconds: 180,
-    staleSeconds: 21600,
-    unavailableProvenance: unavailableProvenance(filterExch === 'ALL' ? 'NSE/BSE' : filterExch, 'Yahoo Finance (Delayed / EOD)'),
+    key: `downstox:sectors:v2:${filterExch}`,
+    freshSeconds: 1800,
+    staleSeconds: 86400,
+    unavailableProvenance: restrictedFeedProvenance(
+      filterExch === 'ALL' ? 'NSE/BSE' : filterExch,
+      'Downstox Free Data CSV (Sector Valuations)',
+      'https://downstox.com/data'
+    ),
     fetcher: async () => {
-      const items = await runWithConcurrency(sectoralDefs, 8, async def => {
+      const items = await runWithConcurrency(sectoralDefs, 6, async def => {
         try {
-          const q = await fetchYahooQuote({
-            yahooSymbol: def.yahooSymbol,
-            displaySymbol: def.symbol,
-            exchange: def.exchange,
-            fallbackName: def.name,
-            sector: def.sectorLabel,
-          });
+          const { snapshot } = await loadIndexValuationEntry(def);
           return {
             id: def.id,
             symbol: def.symbol,
             exchange: def.exchange,
             sector: def.sectorLabel || def.name,
             indexName: def.name,
-            value: q.data.price,
-            change: q.data.change,
-            changePercent: q.data.changePercent,
-            provenance: q.provenance,
+            downstoxSlug: def.downstoxSlug,
+            pe: snapshot.pe,
+            pb: snapshot.pb,
+            dividendYield: snapshot.dividendYield,
+            peMedian10Y: snapshot.peMedian10Y,
+            latestMonth: snapshot.latestMonth,
+            officialUrl: def.officialUrl,
+            provenance: snapshot.provenance,
           } satisfies SectorPerformanceItem;
         } catch {
-          return null;
+          return {
+            id: def.id,
+            symbol: def.symbol,
+            exchange: def.exchange,
+            sector: def.sectorLabel || def.name,
+            indexName: def.name,
+            downstoxSlug: def.downstoxSlug,
+            pe: null,
+            pb: null,
+            dividendYield: null,
+            peMedian10Y: null,
+            latestMonth: null,
+            officialUrl: def.officialUrl,
+            provenance: restrictedFeedProvenance(def.exchange, 'Downstox CSV Archive', def.officialUrl),
+          } satisfies SectorPerformanceItem;
         }
       });
 
-      const valid = items
-        .filter((x): x is SectorPerformanceItem => x !== null && x.value !== null)
-        .sort((a, b) => (b.changePercent ?? 0) - (a.changePercent ?? 0));
-
-      if (valid.length === 0) {
-        throw new Error('Sectoral indices currently unavailable.');
-      }
-
+      const firstValid = items.find(i => i.pe !== null);
       return {
-        data: valid,
-        provenance: valid[0].provenance,
+        data: items,
+        provenance: firstValid?.provenance || {
+          provider: 'Downstox Free Data CSV Archive + BSE Sector Portals',
+          exchange: filterExch === 'ALL' ? 'NSE/BSE' : filterExch,
+          asOf: new Date().toISOString(),
+          delayStatus: 'MONTHLY_EOD',
+          delayLabel: 'Monthly Settled EOD CSV',
+          isCached: false,
+          isStale: false,
+          sourceUrl: 'https://downstox.com/data',
+        },
       };
     },
   });
+}
+
+export async function getMarketBreadthFeed(
+  limitRows = 60
+): Promise<ApiEnvelope<MarketBreadthPoint[]>> {
+  return withCachedFetch<MarketBreadthPoint[]>({
+    key: `downstox:breadth:v2:${limitRows}`,
+    freshSeconds: 900,
+    staleSeconds: 86400,
+    unavailableProvenance: restrictedFeedProvenance(
+      'NSE/BSE',
+      'Downstox Free Data CSV (Market Breadth)',
+      'https://downstox.com/market-breadth'
+    ),
+    fetcher: async () => {
+      const result = await fetchDownstoxBreadthCsv(limitRows);
+      return {
+        data: result.rows,
+        provenance: result.provenance,
+      };
+    },
+  });
+}
+
+export async function getFiiDiiFlowsFeed(
+  limitRows = 60
+): Promise<ApiEnvelope<FiiDiiFlowPoint[]>> {
+  return withCachedFetch<FiiDiiFlowPoint[]>({
+    key: `downstox:fiidii:v2:${limitRows}`,
+    freshSeconds: 900,
+    staleSeconds: 86400,
+    unavailableProvenance: restrictedFeedProvenance(
+      'NSE/BSE',
+      'Downstox Free Data CSV (FII/DII Flows)',
+      'https://downstox.com/fii-dii'
+    ),
+    fetcher: async () => {
+      const result = await fetchDownstoxFiiDiiCsv(limitRows);
+      return {
+        data: result.rows,
+        provenance: result.provenance,
+      };
+    },
+  });
+}
+
+export async function getMtfRatesFeed(): Promise<ApiEnvelope<MtfBrokerRate[]>> {
+  return withCachedFetch<MtfBrokerRate[]>({
+    key: 'downstox:mtf:v2',
+    freshSeconds: 3600,
+    staleSeconds: 86400,
+    unavailableProvenance: restrictedFeedProvenance(
+      'NSE/BSE',
+      'Downstox Free Data CSV (MTF Broker Rates)',
+      'https://downstox.com/mtf'
+    ),
+    fetcher: async () => {
+      const result = await fetchDownstoxMtfRatesCsv();
+      return {
+        data: result.rates,
+        provenance: result.provenance,
+      };
+    },
+  });
+}
+
+export async function getStockQuote(
+  rawSymbol: string,
+  rawExchange?: string
+): Promise<ApiEnvelope<QuoteData>> {
+  const inst = resolveInstrument(rawSymbol, rawExchange);
+  if (!inst) {
+    return {
+      ok: false,
+      data: null,
+      provenance: restrictedFeedProvenance('NSE', 'Market Theory Directory'),
+      error: {
+        code: 'INVALID_SYMBOL',
+        message: 'Provide a valid NSE or BSE ticker symbol (e.g., RELIANCE, TCS, NIFTY50).',
+        retryable: false,
+      },
+    };
+  }
+
+  return {
+    ok: false,
+    data: null,
+    provenance: restrictedFeedProvenance(
+      inst.exchange,
+      `${inst.exchange} Official Exchange Link-Out`,
+      inst.officialUrl
+    ),
+    error: {
+      code: 'PROVIDER_RESTRICTED',
+      message: `Automated third-party price feeds (Yahoo Finance / Twelve Data free tier) and automated exchange scraping are disabled on Market Theory 2.0 for redistribution compliance. Inspect live session prices directly on ${inst.exchange}.`,
+      retryable: false,
+    },
+  };
+}
+
+export async function getStockHistory(
+  rawSymbol: string,
+  rawExchange: string | undefined,
+  _rawRange: string | undefined
+): Promise<ApiEnvelope<HistoryPayload>> {
+  const inst = resolveInstrument(rawSymbol, rawExchange);
+  const officialUrl =
+    inst?.officialUrl || 'https://www.nseindia.com/market-data/live-equity-market';
+
+  return {
+    ok: false,
+    data: null,
+    provenance: restrictedFeedProvenance(
+      inst?.exchange || 'NSE',
+      'Exchange Chart Link-Out',
+      officialUrl
+    ),
+    error: {
+      code: 'PROVIDER_RESTRICTED',
+      message:
+        'Automated OHLCV equity chart scraping/republication is disabled to stay compliant with NSE/BSE and data-vendor licensing. Covered NSE indices provide Downstox CSV monthly PE/PB history instead.',
+      retryable: false,
+    },
+  };
+}
+
+export async function getMarketMovers(
+  rawExchange?: string
+): Promise<ApiEnvelope<MoversPayload>> {
+  const exchange = normalizeExchange(rawExchange);
+  const officialUrl =
+    exchange === 'BSE'
+      ? 'https://www.bseindia.com/markets/equity/EQReports/MarketWatch.aspx?expandable=2'
+      : 'https://www.nseindia.com/market-data/live-equity-market';
+
+  return {
+    ok: false,
+    data: null,
+    provenance: restrictedFeedProvenance(exchange, `${exchange} Official Market Watch`, officialUrl),
+    error: {
+      code: 'PROVIDER_RESTRICTED',
+      message: `Automated intraday/EOD top gainers & losers feeds require an exchange vendor licence. View ${exchange} movers directly on the official exchange portal.`,
+      retryable: false,
+    },
+  };
 }
 
 export async function getStockFinancials(
@@ -366,112 +480,111 @@ export async function getStockFinancials(
   rawExchange?: string
 ): Promise<ApiEnvelope<StockFinancialsPayload>> {
   const inst = resolveInstrument(rawSymbol, rawExchange);
-  if (!inst || inst.isIndex) {
-    return {
-      ok: false,
-      data: null,
-      provenance: unavailableProvenance('NSE', 'Yahoo Finance Fundamentals'),
-      error: {
-        code: 'INVALID_EQUITY',
-        message: 'Company financials are available for NSE/BSE equity listings only.',
-        retryable: false,
-      },
-    };
-  }
+  const officialUrl =
+    inst?.exchange === 'BSE'
+      ? 'https://www.bseindia.com/corporates/Forthcoming_Results.html'
+      : 'https://www.nseindia.com/companies-listing/corporate-filings-financial-results';
 
-  return withCachedFetch<StockFinancialsPayload>({
-    key: `financials:${inst.exchange}:${inst.symbol}`,
-    freshSeconds: 21600,
-    staleSeconds: 86400,
-    unavailableProvenance: unavailableProvenance(inst.exchange, 'Yahoo Finance Fundamentals'),
-    fetcher: async () =>
-      fetchYahooFinancials({
-        yahooSymbol: inst.yahooSymbol,
-        displaySymbol: inst.symbol,
-        exchange: inst.exchange,
-        fallbackName: inst.name,
-      }),
-  });
+  return {
+    ok: false,
+    data: null,
+    provenance: restrictedFeedProvenance(
+      inst?.exchange || 'NSE',
+      'Official Exchange Financial Filings Link-Out',
+      officialUrl
+    ),
+    error: {
+      code: 'PROVIDER_RESTRICTED',
+      message:
+        'Third-party scraped corporate financials (Yahoo Finance quoteSummary) are disabled. Open the official NSE or BSE corporate filings portal below to inspect audited statements and input values into the Ratio Lab.',
+      retryable: false,
+    },
+  };
 }
 
 export async function getAnnouncementsFeed(params?: {
   exchange?: ExchangeCode | 'ALL';
   category?: AnnouncementCategory | 'ALL';
   symbol?: string;
-  limit?: number;
 }): Promise<ApiEnvelope<CorporateAnnouncement[]>> {
   const exch = params?.exchange || 'ALL';
-  const cat = params?.category || 'ALL';
-  const sym = (params?.symbol || '').trim().toUpperCase();
-  const limit = Math.min(80, Math.max(1, params?.limit || 35));
+  const officialUrl =
+    exch === 'BSE'
+      ? 'https://www.bseindia.com/corporates/ann.html'
+      : 'https://www.nseindia.com/companies-listing/corporate-filings-announcements';
 
-  return withCachedFetch<CorporateAnnouncement[]>({
-    key: `announcements:${exch}:${cat}:${sym}:${limit}`,
-    freshSeconds: 300,
-    staleSeconds: 7200,
-    unavailableProvenance: unavailableProvenance(exch === 'ALL' ? 'NSE/BSE' : exch, 'NSE & BSE Official RSS'),
-    fetcher: async () =>
-      fetchOfficialAnnouncements({
-        exchange: exch,
-        category: cat,
-        symbolOrCompany: sym,
-        limit,
-      }),
-  });
+  return {
+    ok: false,
+    data: null,
+    provenance: restrictedFeedProvenance(
+      exch === 'ALL' ? 'NSE/BSE' : exch,
+      'Official NSE & BSE Filings Link-Out',
+      officialUrl
+    ),
+    error: {
+      code: 'SCRAPING_DISABLED',
+      message:
+        'Automated scraping of NSE/BSE XML & RSS announcement feeds is disabled per exchange terms. Use the direct official exchange filing links below.',
+      retryable: false,
+    },
+  };
 }
 
-export async function getMarketNewsFeed(params?: {
-  query?: string;
-  limit?: number;
-}): Promise<ApiEnvelope<NewsArticle[]>> {
-  const q = (params?.query || '').trim();
-  const limit = Math.min(30, Math.max(1, params?.limit || 18));
-
-  return withCachedFetch<NewsArticle[]>({
-    key: `news:${q.toLowerCase() || 'market'}:${limit}`,
-    freshSeconds: 300,
-    staleSeconds: 7200,
-    unavailableProvenance: {
-      provider: 'Google News India RSS',
-      exchange: 'NSE/BSE',
-      asOf: new Date().toISOString(),
-      delayStatus: 'UNAVAILABLE',
-      delayLabel: 'News Feed Unavailable',
-      isCached: false,
-      isStale: false,
+export async function getMarketNewsFeed(): Promise<ApiEnvelope<NewsArticle[]>> {
+  return {
+    ok: false,
+    data: null,
+    provenance: restrictedFeedProvenance(
+      'NSE/BSE',
+      'Exchange & Regulatory Portals',
+      'https://www.sebi.gov.in'
+    ),
+    error: {
+      code: 'PROVIDER_RESTRICTED',
+      message:
+        'Google News RSS aggregation is disabled for public display. Refer to official NSE, BSE, SEBI, and RBI press release portals below.',
+      retryable: false,
     },
-    fetcher: async () => fetchGoogleNewsIndiaRss({ query: q, limit }),
-  });
+  };
 }
 
 export async function getBatchQuotes(
   rawSymbols: string[]
 ): Promise<ApiEnvelope<Array<{ key: string; quote: QuoteData | null; provenance: MarketProvenance }>>> {
-  const uniqueTokens = Array.from(
-    new Set(
-      rawSymbols
-        .map(s => s.trim().toUpperCase())
-        .filter(Boolean)
-    )
-  ).slice(0, 25);
+  const items = rawSymbols
+    .map(s => s.trim().toUpperCase())
+    .filter(Boolean)
+    .slice(0, 25)
+    .map(token => {
+      const [partA, partB] = token.includes(':') ? token.split(':') : ['NSE', token];
+      const exchange = normalizeExchange(partA);
+      const symbol = partB;
+      const inst = resolveInstrument(symbol, exchange);
+      return {
+        key: `${exchange}:${symbol}`,
+        quote: null,
+        provenance: restrictedFeedProvenance(
+          exchange,
+          `${exchange} Official Quote Link-Out`,
+          inst?.officialUrl
+        ),
+      };
+    });
 
-  const items = await runWithConcurrency(uniqueTokens, 6, async token => {
-    const [partA, partB] = token.includes(':') ? token.split(':') : ['NSE', token];
-    const exchange = normalizeExchange(partA);
-    const symbol = partB;
-    const res = await getStockQuote(symbol, exchange);
-    return {
-      key: `${exchange}:${symbol}`,
-      quote: res.data,
-      provenance: res.provenance,
-    };
-  });
-
-  const valid = items.find(i => i.quote !== null);
   return {
-    ok: items.some(i => i.quote !== null),
+    ok: false,
     data: items,
-    provenance: valid?.provenance || unavailableProvenance('NSE/BSE', 'Yahoo Finance (Delayed / EOD)'),
+    provenance: restrictedFeedProvenance(
+      'NSE/BSE',
+      'Exchange Official Link-Outs',
+      'https://www.nseindia.com/market-data/live-equity-market'
+    ),
+    error: {
+      code: 'PROVIDER_RESTRICTED',
+      message:
+        'Automated watchlist quote fetching from third-party/scraped sources is disabled. Open any ticker to access official NSE/BSE links and your valuation tools.',
+      retryable: false,
+    },
   };
 }
 
@@ -479,135 +592,143 @@ export async function searchNseBseInstruments(
   query: string
 ): Promise<ApiEnvelope<SearchEquityResult[]>> {
   const q = query.trim();
+  const directory = getCuratedEquityDirectory();
+
   if (!q) {
     return {
       ok: true,
-      data: CURATED_EQUITIES.slice(0, 10).map(e => ({
-        symbol: e.symbol,
-        name: e.name,
-        exchange: 'NSE',
-        exchanges: e.exchanges,
-        sector: e.sector,
-        type: 'EQUITY',
-      })),
+      data: directory.slice(0, 12),
       provenance: {
-        provider: 'Market Theory NSE/BSE Directory',
+        provider: 'Market Theory Curated NSE/BSE Directory',
         exchange: 'NSE/BSE',
         asOf: new Date().toISOString(),
         delayStatus: 'OFFICIAL_FILING',
-        delayLabel: 'Exchange Symbol Directory',
+        delayLabel: 'Curated Exchange Symbols',
         isCached: true,
         isStale: false,
       },
     };
   }
 
-  return withCachedFetch<SearchEquityResult[]>({
-    key: `search:${q.toLowerCase()}`,
-    freshSeconds: 3600,
-    staleSeconds: 86400,
-    unavailableProvenance: unavailableProvenance('NSE/BSE', 'NSE/BSE Directory'),
-    fetcher: async () => {
-      const upper = q.toUpperCase();
-      const lower = q.toLowerCase();
+  const upper = q.toUpperCase();
+  const lower = q.toLowerCase();
 
-      const indexHits: SearchEquityResult[] = INDEX_DEFINITIONS.filter(
-        idx =>
-          idx.symbol.includes(upper) ||
-          idx.name.toLowerCase().includes(lower) ||
-          (idx.sectorLabel && idx.sectorLabel.toLowerCase().includes(lower))
-      ).map(idx => ({
-        symbol: idx.symbol,
-        name: idx.name,
-        exchange: idx.exchange,
-        exchanges: [idx.exchange],
-        sector: idx.sectorLabel || 'Market Index',
-        type: 'INDEX',
-      }));
+  const indexHits: SearchEquityResult[] = INDEX_DEFINITIONS.filter(
+    idx =>
+      idx.symbol.includes(upper) ||
+      idx.name.toLowerCase().includes(lower) ||
+      (idx.sectorLabel && idx.sectorLabel.toLowerCase().includes(lower))
+  ).map(idx => ({
+    symbol: idx.symbol,
+    name: idx.name,
+    exchange: idx.exchange,
+    exchanges: [idx.exchange],
+    sector: idx.sectorLabel || 'Market Index',
+    type: 'INDEX',
+  }));
 
-      const [nseDirectory, yahooHits] = await Promise.all([
-        getNseEquityDirectory(),
-        searchYahooIndiaEquities(q),
-      ]);
+  const equityMatches = directory.filter(
+    item =>
+      item.symbol.includes(upper) ||
+      item.name.toLowerCase().includes(lower) ||
+      (item.bseCode && item.bseCode.includes(upper)) ||
+      item.sector.toLowerCase().includes(lower)
+  );
 
-      const merged = new Map<string, SearchEquityResult>();
-      for (const idx of indexHits) {
-        merged.set(`INDEX:${idx.symbol}`, idx);
-      }
-
-      const equityMatches = nseDirectory.filter(
-        item =>
-          item.symbol.includes(upper) ||
-          item.name.toLowerCase().includes(lower) ||
-          (item.isin && item.isin.includes(upper))
-      );
-
-      equityMatches.sort((a, b) => {
-        const aExact = a.symbol === upper ? 3 : a.symbol.startsWith(upper) ? 2 : 0;
-        const bExact = b.symbol === upper ? 3 : b.symbol.startsWith(upper) ? 2 : 0;
-        return bExact - aExact;
-      });
-
-      for (const item of equityMatches.slice(0, 15)) {
-        merged.set(`EQ:${item.symbol}`, item);
-      }
-
-      for (const yh of yahooHits) {
-        const key = yh.type === 'INDEX' ? `INDEX:${yh.symbol}` : `EQ:${yh.symbol}`;
-        if (!merged.has(key)) {
-          merged.set(key, yh);
-        }
-      }
-
-      const results = Array.from(merged.values()).slice(0, 20);
-      return {
-        data: results,
-        provenance: {
-          provider: 'NSE Official List (EQUITY_L) + Yahoo Finance India',
-          exchange: 'NSE/BSE',
-          asOf: new Date().toISOString(),
-          delayStatus: 'OFFICIAL_FILING',
-          delayLabel: 'NSE & BSE Directory',
-          isCached: false,
-          isStale: false,
-        },
-      };
-    },
+  equityMatches.sort((a, b) => {
+    const aExact = a.symbol === upper ? 3 : a.symbol.startsWith(upper) ? 2 : 0;
+    const bExact = b.symbol === upper ? 3 : b.symbol.startsWith(upper) ? 2 : 0;
+    return bExact - aExact;
   });
+
+  // Also allow resolving custom NSE/BSE ticker symbols/scrip codes cleanly
+  const merged = new Map<string, SearchEquityResult>();
+  for (const idx of indexHits) merged.set(`INDEX:${idx.symbol}`, idx);
+  for (const eq of equityMatches.slice(0, 16)) merged.set(`EQ:${eq.symbol}`, eq);
+
+  if (merged.size === 0 && /^[A-Z0-9&._-]{2,20}$/.test(upper)) {
+    const custom = resolveInstrument(upper);
+    if (custom && !custom.isIndex) {
+      merged.set(`EQ:${custom.symbol}`, {
+        symbol: custom.symbol,
+        name: `${custom.symbol} (Direct ${custom.exchange} Lookup)`,
+        exchange: custom.exchange,
+        exchanges: [custom.exchange],
+        sector: custom.sector,
+        type: 'EQUITY',
+      });
+    }
+  }
+
+  return {
+    ok: true,
+    data: Array.from(merged.values()).slice(0, 20),
+    provenance: {
+      provider: 'Market Theory Curated NSE/BSE Directory',
+      exchange: 'NSE/BSE',
+      asOf: new Date().toISOString(),
+      delayStatus: 'OFFICIAL_FILING',
+      delayLabel: 'Curated Directory (Zero Scraping)',
+      isCached: true,
+      isStale: false,
+    },
+  };
 }
 
 export async function getMarketOverview(): Promise<ApiEnvelope<MarketOverviewPayload>> {
   return withCachedFetch<MarketOverviewPayload>({
-    key: 'overview:main',
-    freshSeconds: 120,
-    staleSeconds: 21600,
-    unavailableProvenance: unavailableProvenance('NSE/BSE', 'Yahoo Finance + NSE/BSE Feeds'),
+    key: 'downstox:overview:v2',
+    freshSeconds: 900,
+    staleSeconds: 86400,
+    unavailableProvenance: restrictedFeedProvenance(
+      'NSE/BSE',
+      'Downstox Free Data CSV Archive',
+      'https://downstox.com/data'
+    ),
     fetcher: async () => {
-      const [indicesRes, moversRes, sectorsRes, announcementsRes] = await Promise.all([
+      const [indicesRes, breadthRes, fiiDiiRes, sectorsRes, mtfRes] = await Promise.all([
         getIndicesSnapshot('core'),
-        getMarketMovers('NSE', 5),
+        getMarketBreadthFeed(30),
+        getFiiDiiFlowsFeed(30),
         getSectorPerformance('NSE'),
-        getAnnouncementsFeed({ exchange: 'ALL', limit: 8 }),
+        getMtfRatesFeed(),
       ]);
 
+      const breadthRows = breadthRes.data || [];
+      const fiiDiiRows = fiiDiiRes.data || [];
       const sessionStatus = getIndianMarketSessionStatus();
-      const indices = indicesRes.data || [];
-
-      if (indices.length === 0) {
-        throw new Error('Core NSE/BSE indices could not be retrieved.');
-      }
 
       return {
         data: {
           sessionStatus,
-          indices,
-          topGainers: moversRes.data?.gainers || [],
-          topLosers: moversRes.data?.losers || [],
+          indices: indicesRes.data || [],
+          latestBreadth: breadthRows[breadthRows.length - 1] || null,
+          breadthHistory: breadthRows,
+          breadthProvenance: breadthRes.provenance,
+          latestFiiDii: fiiDiiRows[fiiDiiRows.length - 1] || null,
+          fiiDiiHistory: fiiDiiRows,
+          fiiDiiProvenance: fiiDiiRes.provenance,
           sectors: sectorsRes.data || [],
-          recentAnnouncements: announcementsRes.data || [],
+          mtfRates: mtfRes.data || [],
+          mtfProvenance: mtfRes.provenance,
+          officialPortals: OFFICIAL_EXCHANGE_PORTALS,
+          complianceBanner: {
+            title: 'Zero-Scraping & Attribution-Compliant Data Architecture',
+            summary:
+              'Automated Yahoo Finance, Twelve Data free-tier, Google News RSS, and NSE/BSE XML/CSV scrapers have been disabled. EOD market breadth, FII/DII institutional flows, broker MTF rates, and index valuation history are sourced from Downstox Data-page CSVs with attribution; company quotes, announcements, and XBRL filings link directly to official NSE and BSE portals.',
+            disabledProviders: [
+              'Yahoo Finance',
+              'Twelve Data Free Tier',
+              'Google News RSS',
+              'Automated NSE/BSE RSS & CSV Scraping',
+              'TejHQ (Unconfirmed Public Redistribution)',
+            ],
+          },
         },
-        provenance: indicesRes.provenance,
+        provenance: breadthRes.ok ? breadthRes.provenance : indicesRes.provenance,
       };
     },
   });
 }
+
+export { buildCompanyOfficialLinks, OFFICIAL_EXCHANGE_PORTALS, CURATED_EQUITIES };

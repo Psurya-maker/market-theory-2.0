@@ -204,11 +204,11 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white dark:bg-dark-surface rounded-2xl border border-[#E8E2D5] dark:border-dark-border shadow-2xl overflow-hidden flex flex-col max-h-[82vh] animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-2xl bg-white dark:bg-dark-surface rounded-2xl border border-slate-200 dark:border-dark-border shadow-2xl overflow-hidden flex flex-col max-h-[82vh] animate-in fade-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3.5 border-b border-[#E8E2D5] dark:border-dark-border bg-paper-50 dark:bg-dark-card/60">
+        <div className="flex items-center px-4 py-3.5 border-b border-slate-200 dark:border-dark-border bg-paper-50 dark:bg-dark-card/60">
           <Search className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mr-3 shrink-0" />
           <input
             ref={inputRef}
@@ -240,13 +240,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
               <X className="w-4 h-4" />
             </button>
           )}
-          <span className="hidden md:inline-block text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-paper-100 dark:bg-dark-card text-slate-500 dark:text-slate-400 border border-[#E8E2D5] dark:border-dark-border">
+          <span className="hidden md:inline-block text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-paper-100 dark:bg-dark-card text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-dark-border">
             ESC
           </span>
         </div>
 
         {/* Scope Filter Pills */}
-        <div className="px-4 py-2 bg-paper-50/70 dark:bg-dark-card/30 border-b border-[#E8E2D5] dark:border-dark-border flex items-center gap-2 text-[11px] font-mono">
+        <div className="px-4 py-2 bg-paper-50/70 dark:bg-dark-card/30 border-b border-slate-200 dark:border-dark-border flex items-center gap-2 text-[11px] font-mono">
           {(
             [
               { id: 'all', label: 'All Results' },
@@ -313,7 +313,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="mt-0.5 shrink-0 p-1.5 rounded-lg bg-paper-100 dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border">
+                      <div className="mt-0.5 shrink-0 p-1.5 rounded-lg bg-paper-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border">
                         {getIcon()}
                       </div>
                       <div className="min-w-0">
@@ -342,7 +342,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
                                 e.stopPropagation();
                                 handleSelect(`/stocks/${ex}/${encodeURIComponent(item.symbol!)}`);
                               }}
-                              className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-paper-100 dark:bg-dark-card hover:bg-emerald-700 hover:text-white border border-[#E8E2D5] dark:border-dark-border transition-colors"
+                              className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-paper-100 dark:bg-dark-card hover:bg-emerald-700 hover:text-white border border-slate-200 dark:border-dark-border transition-colors"
                             >
                               {ex}
                             </button>
@@ -357,7 +357,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
             </div>
           ) : (
             <div className="py-12 px-4 text-center">
-              <div className="w-12 h-12 rounded-full bg-paper-100 dark:bg-dark-card mx-auto flex items-center justify-center text-slate-400 mb-3 border border-[#E8E2D5] dark:border-dark-border">
+              <div className="w-12 h-12 rounded-full bg-paper-100 dark:bg-dark-card mx-auto flex items-center justify-center text-slate-400 mb-3 border border-slate-200 dark:border-dark-border">
                 <Search className="w-6 h-6" />
               </div>
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -371,7 +371,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
         </div>
 
         {/* Footer info bar */}
-        <div className="px-4 py-2.5 bg-paper-50 dark:bg-dark-card border-t border-[#E8E2D5] dark:border-dark-border flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+        <div className="px-4 py-2.5 bg-paper-50 dark:bg-dark-card border-t border-slate-200 dark:border-dark-border flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono">
           <div className="flex items-center gap-3">
             <span>↑↓ to navigate</span>
             <span>↵ to open</span>

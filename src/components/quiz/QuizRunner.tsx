@@ -4,6 +4,8 @@ import { useProgress } from '../../hooks/useProgress';
 import confetti from 'canvas-confetti';
 import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Award } from 'lucide-react';
 import { Badge } from '../common/Badge';
+import { AiTutorTriggerButton } from '../tutor/AiTutorTriggerButton';
+import { buildQuizTutorContext } from '../../lib/tutorScope';
 
 interface QuizRunnerProps {
   quiz: Quiz;
@@ -213,10 +215,24 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
             {currentQ.explanation}
           </p>
 
-          <div className="pt-3 flex justify-end">
+          <div className="pt-3 flex flex-wrap items-center justify-between gap-3">
+            <AiTutorTriggerButton
+              variant="quiz"
+              context={buildQuizTutorContext(quiz, currentQ, selectedOption)}
+              initialPrompt={
+                selectedOption === currentQ.correctIndex
+                  ? 'Why is this option correct, and what mistake do learners commonly make here?'
+                  : 'I picked the wrong option. Please explain step by step why my choice was incorrect and why the verified answer is right.'
+              }
+              label={
+                selectedOption === currentQ.correctIndex
+                  ? 'Deepen with AI Tutor'
+                  : 'Ask AI Tutor Why'
+              }
+            />
             <button
               onClick={handleNext}
-              className="px-6 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-2 hover:opacity-90 transition-opacity"
+              className="px-6 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-2 hover:opacity-90 transition-opacity ml-auto"
             >
               <span>{currentIdx < quiz.questions.length - 1 ? 'Next Question' : 'View Results'}</span>
               <ArrowRight className="w-4 h-4" />

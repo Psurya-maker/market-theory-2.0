@@ -23,13 +23,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     : 'ALL';
 
   const symbol = firstQueryParam(req, 'symbol');
-  const limitRaw = Number(firstQueryParam(req, 'limit') || '35');
 
   const result = await getAnnouncementsFeed({
     exchange,
     category,
     symbol,
-    limit: Number.isFinite(limitRaw) ? limitRaw : 35,
   });
-  sendEnvelope(res, result, 300, 1800);
+  sendEnvelope(res, result, 300, 3600);
 }

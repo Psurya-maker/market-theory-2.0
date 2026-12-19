@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
+import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
+import { buildTopicTutorContext } from '../lib/tutorScope';
 import {
   ShieldAlert,
   Brain,
@@ -25,6 +27,29 @@ export const RiskManagementPage: React.FC = () => {
   // Drawdown state
   const [customDrawdown, setCustomDrawdown] = useState<number>(30);
 
+  const tutorContext = useMemo(
+    () =>
+      buildTopicTutorContext({
+        topicKey: 'risk-management-lab',
+        title: 'Risk Management, Position Sizing & Trading Psychology',
+        subtitle:
+          'Learn drawdown asymmetry math, Risk-to-Reward ratio, position sizing (1% rule), diversification, and behavioral biases like loss aversion and FOMO.',
+        relatedLessonIds: [
+          'risk-and-reward',
+          'portfolio-diversification',
+          'market-psychology',
+        ],
+        glossaryKeywords: ['Risk-to-Reward', 'Drawdown', 'Stop Loss', 'Diversification', 'Volatility', 'Market Psychology'],
+        suggestedQuestions: [
+          'Why does a 50% loss require a 100% gain just to break even?',
+          'Explain the Position Sizing formula step by step for a ₹1,00,000 capital account.',
+          'What is the difference between Risk-to-Reward ratio and win rate?',
+          'Explain Loss Aversion and Disposition Effect in simple words.',
+        ],
+      }),
+    []
+  );
+
   // Calculations for R:R
   const riskAmount = Math.max(0.1, entryPrice - stopLossPrice);
   const rewardAmount = Math.max(0.1, targetPrice - entryPrice);
@@ -46,23 +71,32 @@ export const RiskManagementPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
       {/* Header */}
-      <div className="space-y-3 max-w-3xl pb-2 border-b border-[#E8E2D5] dark:border-dark-border/80">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-mono font-bold uppercase tracking-wider">
-          <ShieldAlert className="w-3.5 h-3.5" />
-          CAPITAL PRESERVATION PHILOSOPHY
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/80">
+        <div className="space-y-3 max-w-3xl">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-mono font-bold uppercase tracking-wider">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            CAPITAL PRESERVATION PHILOSOPHY
+          </div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
+            Risk Management & Sizing
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
+            Financial survival precedes financial returns. Master mathematical loss asymmetry, risk-to-reward mechanics, systematic position sizing, and psychological emotional firewalls.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
-          Risk Management & Sizing
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-          Financial survival precedes financial returns. Master mathematical loss asymmetry, risk-to-reward mechanics, systematic position sizing, and psychological emotional firewalls.
-        </p>
+
+        <AiTutorTriggerButton
+          context={tutorContext}
+          label="Ask AI Tutor"
+          variant="primary"
+          className="self-start lg:self-end shrink-0"
+        />
       </div>
 
       <DisclaimerBanner variant="subtle" />
 
       {/* 1. MATHEMATICAL ASYMMETRY OF LOSSES */}
-      <section className="p-6 md:p-8 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-6">
+      <section className="p-6 md:p-8 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-6">
         <div>
           <span className="text-xs font-mono uppercase tracking-widest text-rose-500 font-bold block mb-1">
             Core Mathematical Law

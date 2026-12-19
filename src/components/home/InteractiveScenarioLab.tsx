@@ -32,9 +32,9 @@ export const InteractiveScenarioLab: React.FC = () => {
   const slippageEstimate = (Math.abs(orderImbalance) * 0.04).toFixed(2);
 
   return (
-    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial p-6 md:p-8 space-y-6">
+    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial p-6 md:p-8 space-y-6">
       {/* Editorial Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/60">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -51,7 +51,7 @@ export const InteractiveScenarioLab: React.FC = () => {
         </div>
 
         {/* Scenario Switcher Tabs */}
-        <div className="flex items-center p-1 rounded-xl bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-xs font-mono">
+        <div className="flex items-center p-1 rounded-xl bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-xs font-mono">
           <button
             onClick={() => setActiveScenario('drawdown')}
             className={`px-3 py-1.5 rounded-lg transition-all ${
@@ -127,7 +127,7 @@ export const InteractiveScenarioLab: React.FC = () => {
                     className={`px-2.5 py-1 rounded border text-[11px] transition-colors ${
                       lossPercent === val
                         ? 'bg-rose-500/10 border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold'
-                        : 'border-[#E8E2D5] dark:border-dark-border text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-surface'
+                        : 'border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-surface'
                     }`}
                   >
                     -{val}%
@@ -141,8 +141,8 @@ export const InteractiveScenarioLab: React.FC = () => {
             </div>
 
             {/* Results Display */}
-            <div className="lg:col-span-6 p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border space-y-4 font-mono">
-              <div className="flex justify-between items-center pb-3 border-b border-[#E8E2D5] dark:border-dark-border/60 text-xs">
+            <div className="lg:col-span-6 p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border space-y-4 font-mono">
+              <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-dark-border/60 text-xs">
                 <span className="text-slate-500">PORTFOLIO IMPACT METRICS</span>
                 <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-bold">
                   NON-LINEAR MATH
@@ -170,7 +170,7 @@ export const InteractiveScenarioLab: React.FC = () => {
               </div>
 
               {/* Dynamic Formula Breakdown */}
-              <div className="p-3 rounded-lg bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-xs space-y-1">
+              <div className="p-3 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs space-y-1">
                 <div className="text-slate-400 text-[11px]">The Mathematical Formula:</div>
                 <div className="text-slate-900 dark:text-white font-bold">
                   Recovery % = [ 1 / (1 - {lossDecimal}) ] - 1 = +{requiredGain}%
@@ -230,8 +230,8 @@ export const InteractiveScenarioLab: React.FC = () => {
             </div>
 
             {/* Results */}
-            <div className="lg:col-span-6 p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border space-y-4 font-mono">
-              <div className="flex justify-between items-center pb-3 border-b border-[#E8E2D5] dark:border-dark-border/60 text-xs">
+            <div className="lg:col-span-6 p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border space-y-4 font-mono">
+              <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-dark-border/60 text-xs">
                 <span className="text-slate-500">VALUATION SENSITIVITY</span>
                 <span className="text-amber-500 font-bold">DCF DISCOUNT EFFECT</span>
               </div>
@@ -254,7 +254,7 @@ export const InteractiveScenarioLab: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-xs text-slate-500 dark:text-slate-400 font-sans">
+              <div className="p-3 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs text-slate-500 dark:text-slate-400 font-sans">
                 💡 <strong>Academic Insight:</strong> Higher interest rates raise the cost of debt financing for cyclical companies while simultaneously lowering the present value of future tech equity cash flows.
               </div>
             </div>
@@ -301,8 +301,8 @@ export const InteractiveScenarioLab: React.FC = () => {
             </div>
 
             {/* Results */}
-            <div className="lg:col-span-6 p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border space-y-4 font-mono">
-              <div className="flex justify-between items-center pb-3 border-b border-[#E8E2D5] dark:border-dark-border/60 text-xs">
+            <div className="lg:col-span-6 p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border space-y-4 font-mono">
+              <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-dark-border/60 text-xs">
                 <span className="text-slate-500">MICROSTRUCTURE METRICS</span>
                 <span className="text-blue-500 font-bold">DOUBLE AUCTION CLEARED</span>
               </div>
@@ -325,7 +325,7 @@ export const InteractiveScenarioLab: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-xs text-slate-500 dark:text-slate-400 font-sans">
+              <div className="p-3 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs text-slate-500 dark:text-slate-400 font-sans">
                 💡 <strong>Theory:</strong> Resting limit orders provide liquidity. Aggressive market orders consume liquidity. Slippage occurs when market orders sweep multiple price tiers of the limit order book.
               </div>
             </div>
@@ -334,7 +334,7 @@ export const InteractiveScenarioLab: React.FC = () => {
       )}
 
       {/* Footer educational citation */}
-      <div className="pt-3 border-t border-[#E8E2D5] dark:border-dark-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
+      <div className="pt-3 border-t border-slate-200 dark:border-dark-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-1.5">
           <BookOpen className="w-3.5 h-3.5 text-emerald-500" />
           Lesson Cross-Reference: Chapter 14 (Risk & Reward) & Chapter 2 (How Exchanges Work)

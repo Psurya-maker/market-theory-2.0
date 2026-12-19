@@ -1,27 +1,63 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TechnicalChartLab } from '../components/technical/TechnicalChartLab';
 import { CandlestickAnatomy } from '../components/technical/CandlestickAnatomy';
 import { PatternCard } from '../components/technical/PatternCard';
 import { TECHNICAL_PATTERNS } from '../data/technicalData';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
+import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
+import { buildTopicTutorContext } from '../lib/tutorScope';
 import { TrendingUp, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const TechnicalAnalysisPage: React.FC = () => {
+  const tutorContext = useMemo(
+    () =>
+      buildTopicTutorContext({
+        topicKey: 'technical-analysis-lab',
+        title: 'Technical Analysis Lab (Candlesticks, RSI, MACD, Moving Averages)',
+        subtitle:
+          'Analyze price action, candlestick anatomy, SMA/EMA crossovers, RSI momentum (0-100), MACD signal lines, Bollinger Bands, and Volume Spread Analysis.',
+        relatedLessonIds: [
+          'candlestick-patterns',
+          'support-and-resistance',
+          'moving-averages',
+          'rsi-indicator',
+          'macd-indicator',
+          'volume-analysis',
+        ],
+        glossaryKeywords: ['RSI', 'MACD', 'Moving Average', 'Candlestick', 'Support', 'Resistance', 'Bollinger', 'Volume'],
+        suggestedQuestions: [
+          'What is RSI and how do beginners interpret 70 and 30 levels?',
+          'How is EMA different from SMA on stock price charts?',
+          'Explain the MACD signal crossover with an Indian market example.',
+          'What does a Hammer candlestick pattern tell us about buyers and sellers?',
+        ],
+      }),
+    []
+  );
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Page Header */}
-      <div className="space-y-3 max-w-3xl pb-2 border-b border-[#E8E2D5] dark:border-dark-border/80">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-400 text-xs font-mono font-bold uppercase tracking-wider">
-          <TrendingUp className="w-3.5 h-3.5" />
-          INTERACTIVE TECHNICAL ANALYSIS STUDIO
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/80">
+        <div className="space-y-3 max-w-3xl">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-400 text-xs font-mono font-bold uppercase tracking-wider">
+            <TrendingUp className="w-3.5 h-3.5" />
+            INTERACTIVE TECHNICAL ANALYSIS STUDIO
+          </div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
+            Technical Analysis Lab
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
+            Examine price action behavior through empirical Japanese candlesticks, dynamic moving averages, support and resistance structures, and momentum oscillators.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
-          Technical Analysis Lab
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-          Examine price action behavior through empirical Japanese candlesticks, dynamic moving averages, support and resistance structures, and momentum oscillators.
-        </p>
+
+        <AiTutorTriggerButton
+          context={tutorContext}
+          label="Ask AI Tutor"
+          variant="primary"
+          className="self-start lg:self-end shrink-0"
+        />
       </div>
 
       {/* Mandatory Safety Notice */}
@@ -65,7 +101,7 @@ export const TechnicalAnalysisPage: React.FC = () => {
 
       {/* 3. REVERSAL & CONTINUATION PATTERNS LIBRARY */}
       <section className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-[#E8E2D5] dark:border-dark-border/80">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-slate-200 dark:border-dark-border/80">
           <div>
             <span className="text-xs font-mono uppercase tracking-widest text-emerald-700 dark:text-emerald-400 font-bold block mb-1">
               Lab Studio 3
@@ -105,7 +141,7 @@ export const TechnicalAnalysisPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="p-6 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-3">
+          <div className="p-6 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-3">
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="font-bold text-blue-600 dark:text-blue-400">SMA & EMA</span>
               <span className="text-slate-400">Trend Following</span>
@@ -114,13 +150,13 @@ export const TechnicalAnalysisPage: React.FC = () => {
             <p className="text-xs text-slate-600 dark:text-slate-400 font-sans leading-relaxed">
               Calculates average closing prices over 20, 50, or 200 periods to smooth out short-term price noise. EMAs apply higher weighting to recent data, reacting faster to trend changes.
             </p>
-            <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface font-mono text-[11px] text-slate-700 dark:text-slate-300 border border-[#E8E2D5] dark:border-dark-border">
+            <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface font-mono text-[11px] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-dark-border">
               Golden Cross: 50 SMA crosses above 200 SMA (Bullish)<br/>
               Death Cross: 50 SMA crosses below 200 SMA (Bearish)
             </div>
           </div>
 
-          <div className="p-6 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-3">
+          <div className="p-6 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-3">
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="font-bold text-rose-500">RSI (14)</span>
               <span className="text-slate-400">Momentum Oscillator</span>
@@ -129,13 +165,13 @@ export const TechnicalAnalysisPage: React.FC = () => {
             <p className="text-xs text-slate-600 dark:text-slate-400 font-sans leading-relaxed">
               J. Welles Wilder’s bounded oscillator (0 to 100) measuring velocity of price changes. Readings above 70 indicate strong momentum; readings below 30 indicate intense selling pressure.
             </p>
-            <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface font-mono text-[11px] text-slate-700 dark:text-slate-300 border border-[#E8E2D5] dark:border-dark-border">
+            <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface font-mono text-[11px] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-dark-border">
               Bullish Divergence: Price Lower Low + RSI Higher Low<br/>
               Bearish Divergence: Price Higher High + RSI Lower High
             </div>
           </div>
 
-          <div className="p-6 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-3">
+          <div className="p-6 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-3">
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="font-bold text-purple-500">BOLLINGER BANDS</span>
               <span className="text-slate-400">Volatility Envelope</span>
@@ -144,12 +180,12 @@ export const TechnicalAnalysisPage: React.FC = () => {
             <p className="text-xs text-slate-600 dark:text-slate-400 font-sans leading-relaxed">
               Consists of a 20-period SMA middle band with upper and lower bands positioned 2 standard deviations away. Bands expand during high volatility and contract during consolidation ("The Squeeze").
             </p>
-            <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface font-mono text-[11px] text-slate-700 dark:text-slate-300 border border-[#E8E2D5] dark:border-dark-border">
+            <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface font-mono text-[11px] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-dark-border">
               Mean Reversion: Prices reaching outer bands often pull back toward middle band.
             </div>
           </div>
 
-          <div className="p-6 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-3">
+          <div className="p-6 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-3">
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="font-bold text-emerald-700 dark:text-emerald-400">VOLUME ANALYSIS</span>
               <span className="text-slate-400">Institutional Conviction</span>
@@ -158,7 +194,7 @@ export const TechnicalAnalysisPage: React.FC = () => {
             <p className="text-xs text-slate-600 dark:text-slate-400 font-sans leading-relaxed">
               Trading volume reflects the quantity of shares exchanged. Breakouts supported by above-average volume demonstrate genuine institutional conviction, whereas low-volume rallies often fail.
             </p>
-            <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface font-mono text-[11px] text-slate-700 dark:text-slate-300 border border-[#E8E2D5] dark:border-dark-border">
+            <div className="p-3 rounded-lg bg-paper-50 dark:bg-dark-surface font-mono text-[11px] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-dark-border">
               Principle: "Price is the headline; Volume is the confirmation."
             </div>
           </div>
@@ -166,7 +202,7 @@ export const TechnicalAnalysisPage: React.FC = () => {
       </section>
 
       {/* Quiz Callout */}
-      <div className="p-6 rounded-xl bg-paper-100 dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border flex flex-col sm:flex-row items-center justify-between gap-4 shadow-editorial">
+      <div className="p-6 rounded-xl bg-paper-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border flex flex-col sm:flex-row items-center justify-between gap-4 shadow-editorial">
         <div>
           <span className="font-serif font-bold text-slate-900 dark:text-white block text-sm">
             Ready to verify your technical chart knowledge?

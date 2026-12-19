@@ -1,167 +1,141 @@
-import type {
-  AnnouncementCategory,
-  CorporateAnnouncement,
-  ExchangeCode,
-  MarketProvenance,
-} from '../types';
-import { parseRssItems, toIsoTimestampSafe } from '../xml';
-import { CURATED_EQUITIES } from '../instrumentDirectory';
+import type { OfficialExchangeLink } from '../types';
 
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-
-interface FeedSourceConfig {
-  url: string;
-  exchange: ExchangeCode;
-  category: AnnouncementCategory;
-  providerLabel: string;
-}
-
-const OFFICIAL_FEEDS: FeedSourceConfig[] = [
+/**
+ * Official NSE, BSE, SEBI, and RBI public portals.
+ * Market Theory 2.0 does NOT perform automated scraping/fetching of NSE/BSE RSS/XML/CSV
+ * servers; instead it links users directly to official exchange disclosure pages.
+ */
+export const OFFICIAL_EXCHANGE_PORTALS: OfficialExchangeLink[] = [
   {
-    url: 'https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml',
+    id: 'nse-announcements',
+    title: 'NSE Corporate Announcements',
     exchange: 'NSE',
-    category: 'Announcements',
-    providerLabel: 'NSE Corporate Filings RSS',
+    category: 'Corporate Announcements',
+    description: 'Official company filings, material events, press releases, and exchange disclosures published on NSE India.',
+    url: 'https://www.nseindia.com/companies-listing/corporate-filings-announcements',
   },
   {
-    url: 'https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml',
-    exchange: 'NSE',
-    category: 'Board Meetings',
-    providerLabel: 'NSE Board Meetings RSS',
+    id: 'bse-announcements',
+    title: 'BSE Corporate Announcements',
+    exchange: 'BSE',
+    category: 'Corporate Announcements',
+    description: 'Official regulatory filings, investor presentations, and XBRL corporate updates published on BSE India.',
+    url: 'https://www.bseindia.com/corporates/ann.html',
   },
   {
-    url: 'https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml',
-    exchange: 'NSE',
-    category: 'Corporate Actions',
-    providerLabel: 'NSE Corporate Actions RSS',
-  },
-  {
-    url: 'https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml',
+    id: 'nse-results',
+    title: 'NSE Quarterly & Annual Financial Results',
     exchange: 'NSE',
     category: 'Financial Results',
-    providerLabel: 'NSE Financial Results RSS',
+    description: 'Audited and unaudited quarterly P&L, balance sheet, and cash flow statements submitted by NSE issuers.',
+    url: 'https://www.nseindia.com/companies-listing/corporate-filings-financial-results',
   },
   {
-    url: 'https://www.bseindia.com/data/xml/notices.xml',
+    id: 'bse-results',
+    title: 'BSE Corporate Results Calendar',
     exchange: 'BSE',
-    category: 'Notices',
-    providerLabel: 'BSE Official Notices RSS',
+    category: 'Financial Results',
+    description: 'Forthcoming earnings schedules and historical financial result submissions on BSE.',
+    url: 'https://www.bseindia.com/corporates/Forthcoming_Results.html',
+  },
+  {
+    id: 'nse-board-meetings',
+    title: 'NSE Board Meetings Calendar',
+    exchange: 'NSE',
+    category: 'Board Meetings',
+    description: 'Advance intimations of board meetings for dividends, fundraising, results, and buybacks.',
+    url: 'https://www.nseindia.com/companies-listing/corporate-filings-board-meetings',
+  },
+  {
+    id: 'bse-corp-actions',
+    title: 'BSE & NSE Corporate Actions',
+    exchange: 'NSE/BSE',
+    category: 'Corporate Actions',
+    description: 'Official ex-dates and record dates for dividends, bonus issues, stock splits, and rights issues.',
+    url: 'https://www.nseindia.com/companies-listing/corporate-filings-actions',
+  },
+  {
+    id: 'nse-shareholding',
+    title: 'NSE Shareholding Patterns',
+    exchange: 'NSE',
+    category: 'Shareholding',
+    description: 'Quarterly promoter holding, FII/DII institutional ownership, and public float breakdowns.',
+    url: 'https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern',
+  },
+  {
+    id: 'sebi-releases',
+    title: 'SEBI Press Releases & Circulars',
+    exchange: 'SEBI',
+    category: 'Regulatory Releases',
+    description: 'Primary Indian capital markets regulator notifications, enforcement orders, and policy circulars.',
+    url: 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=6&smid=0',
+  },
+  {
+    id: 'rbi-releases',
+    title: 'RBI Press Releases & Policy Rates',
+    exchange: 'RBI',
+    category: 'Regulatory Releases',
+    description: 'Reserve Bank of India Monetary Policy Committee (MPC) statements and macro liquidity releases.',
+    url: 'https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx',
   },
 ];
 
-const COMPANY_TO_SYMBOL = CURATED_EQUITIES.map(eq => ({
-  symbol: eq.symbol,
-  cleanName: eq.name.toUpperCase().replace(/\s+LTD\.?$/i, '').replace(/\s+LIMITED$/i, '').trim(),
-}));
-
-function matchCompanySymbol(companyTitle: string): string | undefined {
-  const upper = companyTitle.toUpperCase();
-  for (const entry of COMPANY_TO_SYMBOL) {
-    if (upper.includes(entry.cleanName) || upper.startsWith(entry.symbol)) {
-      return entry.symbol;
-    }
-  }
-  return undefined;
-}
-
-function extractSubject(description: string, fallbackTitle: string): string {
-  const subIdx = description.indexOf('|SUBJECT:');
-  if (subIdx !== -1) {
-    return description.slice(subIdx + '|SUBJECT:'.length).trim() || fallbackTitle;
-  }
-  return fallbackTitle;
-}
-
-async function fetchSingleFeed(cfg: FeedSourceConfig): Promise<CorporateAnnouncement[]> {
-  try {
-    const res = await fetch(cfg.url, {
-      headers: {
-        'User-Agent': BROWSER_UA,
-        Accept: 'application/rss+xml, application/xml, text/xml',
-      },
-      signal: AbortSignal.timeout(7500),
-    });
-    if (!res.ok) return [];
-    const xml = await res.text();
-    const items = parseRssItems(xml, 35);
-
-    return items.map((item, idx) => {
-      const company = item.title || 'Exchange Filing';
-      const subject = extractSubject(item.description, item.title);
-      const cleanDesc = item.description.replace(/\|SUBJECT:.*$/i, '').trim() || subject;
-      const publishedAt = toIsoTimestampSafe(item.pubDate);
-
-      return {
-        id: `${cfg.exchange}-${cfg.category}-${idx}-${publishedAt}`,
-        exchange: cfg.exchange,
-        company,
-        symbol: matchCompanySymbol(`${company} ${cleanDesc}`),
-        subject,
-        description: cleanDesc,
-        category: cfg.category,
-        publishedAt,
-        link: item.link || (cfg.exchange === 'NSE' ? 'https://www.nseindia.com/companies-listing/corporate-filings-announcements' : 'https://www.bseindia.com/corporates/ann.html'),
-        provider: cfg.providerLabel,
-      };
-    });
-  } catch {
-    return [];
-  }
-}
-
-export async function fetchOfficialAnnouncements(params?: {
-  exchange?: ExchangeCode | 'ALL';
-  category?: AnnouncementCategory | 'ALL';
-  symbolOrCompany?: string;
-  limit?: number;
-}): Promise<{ data: CorporateAnnouncement[]; provenance: MarketProvenance }> {
-  const targetExch = params?.exchange || 'ALL';
-  const targetCat = params?.category || 'ALL';
-
-  const selectedFeeds = OFFICIAL_FEEDS.filter(f => {
-    if (targetExch !== 'ALL' && f.exchange !== targetExch) return false;
-    if (targetCat !== 'ALL' && f.category !== targetCat) return false;
-    return true;
-  });
-
-  const chunks = await Promise.all(selectedFeeds.map(fetchSingleFeed));
-  let merged = chunks.flat().sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-
-  if (params?.symbolOrCompany && params.symbolOrCompany.trim()) {
-    const q = params.symbolOrCompany.trim().toUpperCase();
-    const equity = CURATED_EQUITIES.find(e => e.symbol === q);
-    const companyWords = equity
-      ? equity.name.toUpperCase().replace(/\s+LTD\.?$/i, '').split(/\s+/).filter(w => w.length > 2)
-      : [q];
-
-    merged = merged.filter(item => {
-      const haystack = `${item.symbol || ''} ${item.company} ${item.description} ${item.subject}`.toUpperCase();
-      if (item.symbol === q) return true;
-      if (haystack.includes(q)) return true;
-      if (companyWords.length >= 2) {
-        return companyWords.slice(0, 2).every(w => haystack.includes(w));
-      }
-      return false;
-    });
-  }
-
-  const limit = Math.min(80, Math.max(1, params?.limit || 40));
-  const finalItems = merged.slice(0, limit);
-
-  return {
-    data: finalItems,
-    provenance: {
-      provider: 'NSE India & BSE India Official RSS Feeds',
-      exchange: targetExch === 'ALL' ? 'NSE/BSE' : targetExch,
-      asOf: finalItems[0]?.publishedAt || new Date().toISOString(),
-      delayStatus: 'OFFICIAL_FILING',
-      delayLabel: 'Official Exchange Filings',
-      isCached: false,
-      isStale: false,
-      sourceUrl: 'https://www.nseindia.com/companies-listing/corporate-filings-announcements',
+export function buildCompanyOfficialLinks(
+  symbol: string,
+  bseCode?: string
+): OfficialExchangeLink[] {
+  const clean = encodeURIComponent(symbol.trim().toUpperCase());
+  const links: OfficialExchangeLink[] = [
+    {
+      id: 'nse-quote',
+      title: `NSE India Quote & Filings (${symbol})`,
+      exchange: 'NSE',
+      category: 'Quote & Price',
+      description: 'Official NSE live quote page, market depth, deliverables, and company disclosures.',
+      url: `https://www.nseindia.com/get-quotes/equity?symbol=${clean}`,
     },
-  };
+    {
+      id: 'nse-corp-filings',
+      title: 'NSE Announcements Portal',
+      exchange: 'NSE',
+      category: 'Corporate Announcements',
+      description: 'Search official corporate announcements, board meetings, and PDF disclosures on NSE.',
+      url: 'https://www.nseindia.com/companies-listing/corporate-filings-announcements',
+    },
+    {
+      id: 'nse-fin-results',
+      title: 'NSE Audited Financial Results',
+      exchange: 'NSE',
+      category: 'Financial Results',
+      description: 'Access verified quarterly and annual statements filed with NSE.',
+      url: 'https://www.nseindia.com/companies-listing/corporate-filings-financial-results',
+    },
+    {
+      id: 'bse-quote',
+      title: bseCode ? `BSE Quote Directory (Scrip ${bseCode})` : 'BSE Stock Quote Directory',
+      exchange: 'BSE',
+      category: 'Quote & Price',
+      description: 'Official BSE equity price sheet, XBRL filings, and historical archive.',
+      url: 'https://www.bseindia.com/stock-share-price/',
+    },
+    {
+      id: 'bse-ann-link',
+      title: 'BSE Corporate Announcements',
+      exchange: 'BSE',
+      category: 'Corporate Announcements',
+      description: 'View official exchange notices and company PDFs on BSE India.',
+      url: 'https://www.bseindia.com/corporates/ann.html',
+    },
+    {
+      id: 'bse-res-link',
+      title: 'BSE Corporate Results & Schedules',
+      exchange: 'BSE',
+      category: 'Financial Results',
+      description: 'Verify upcoming and reported quarterly filings on BSE.',
+      url: 'https://www.bseindia.com/corporates/Forthcoming_Results.html',
+    },
+  ];
+  return links;
 }
 
 export function getIndianMarketSessionStatus(): {
@@ -187,28 +161,29 @@ export function getIndianMarketSessionStatus(): {
   const isWeekday = !['Sat', 'Sun'].includes(weekday);
   const isSessionHours = isWeekday && minutesInDay >= 9 * 60 + 15 && minutesInDay <= 15 * 60 + 30;
 
-  const istTime = now.toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  }) + ' IST';
+  const istTime =
+    now.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }) + ' IST';
 
   if (isSessionHours) {
     return {
       isMarketOpen: true,
-      label: 'NSE/BSE Session Open · Delayed Quotes (~15m)',
+      label: 'NSE/BSE Session Hours · EOD & CSV Analytics',
       istTime,
-      note: 'Free market quotes are delayed ~15 minutes per provider terms — not real-time tick data.',
+      note: 'Market Theory displays Downstox-licensed EOD breadth, FII/DII flows, and index valuations plus official NSE/BSE link-outs (no live tick feed).',
     };
   }
 
   return {
     isMarketOpen: false,
-    label: 'NSE/BSE Session Closed · EOD / Previous Close',
+    label: 'NSE/BSE Session Closed · EOD Research Archive',
     istTime,
-    note: 'Displaying last settled End-of-Day / Previous Close figures from free public feeds.',
+    note: 'Markets are closed. Displayed breadth, institutional flows, and valuation series reflect the latest settled EOD / monthly archive dates.',
   };
 }

@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
+import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
+import { buildTopicTutorContext } from '../lib/tutorScope';
 import {
   BarChart2,
   ArrowRight,
@@ -18,25 +20,60 @@ export const MarketFundamentalsPage: React.FC = () => {
   const currentBid = (baseMid - spreadDelta / 2).toFixed(2);
   const currentAsk = (baseMid + spreadDelta / 2).toFixed(2);
 
+  const tutorContext = useMemo(
+    () =>
+      buildTopicTutorContext({
+        topicKey: 'market-fundamentals-lab',
+        title: 'Market Fundamentals, NSE/BSE & Order Books',
+        subtitle:
+          'Understand limit order books, bid-ask spreads, liquidity, market capitalization tiers (Large/Mid/Small Cap), IPOs, and how NSE & BSE match orders.',
+        relatedLessonIds: [
+          'intro-to-stock-market',
+          'how-stock-exchanges-work',
+          'nse-and-bse',
+          'stocks-and-shares',
+          'ipo-fundamentals',
+          'indices-and-benchmarks',
+        ],
+        glossaryKeywords: ['Liquidity', 'Bid-Ask Spread', 'IPO', 'Index', 'Large Cap', 'Stock', 'Share'],
+        suggestedQuestions: [
+          'What is a Bid-Ask spread and why does low liquidity widen it?',
+          'How do NSE and BSE differ in the Indian stock market?',
+          'Explain Large-Cap, Mid-Cap, and Small-Cap stocks in rupees.',
+          'Give me a beginner practice question about order matching.',
+        ],
+      }),
+    []
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Header */}
-      <div className="space-y-3 max-w-3xl pb-2 border-b border-[#E8E2D5] dark:border-dark-border/80">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-bold uppercase tracking-wider">
-          <BarChart2 className="w-3.5 h-3.5" />
-          EXCHANGE ARCHITECTURE & MECHANICS
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/80">
+        <div className="space-y-3 max-w-3xl">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-bold uppercase tracking-wider">
+            <BarChart2 className="w-3.5 h-3.5" />
+            EXCHANGE ARCHITECTURE & MECHANICS
+          </div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
+            Market Fundamentals
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
+            Uncover the electronic infrastructure powering global exchanges: order book matching engines, the bid-ask spread, institutional market participants, and market capitalization classifications.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
-          Market Fundamentals
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-          Uncover the electronic infrastructure powering global exchanges: order book matching engines, the bid-ask spread, institutional market participants, and market capitalization classifications.
-        </p>
+
+        <AiTutorTriggerButton
+          context={tutorContext}
+          label="Ask AI Tutor"
+          variant="primary"
+          className="self-start lg:self-end shrink-0"
+        />
       </div>
 
       {/* INTERACTIVE COMPONENT: Electronic Order Book & Bid-Ask Spread */}
-      <section className="p-6 md:p-8 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border">
+      <section className="p-6 md:p-8 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border">
           <div>
             <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white">
               Interactive Limit Order Book (LOB) Simulator

@@ -115,17 +115,17 @@ export const AboutPage: React.FC = () => {
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white font-sans">
           Market Theory 2.0: NSE &amp; BSE Data Provenance Policy
         </h2>
-        <div className="p-6 md:p-8 rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-4 text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div className="p-6 md:p-8 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-4 text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           <p>
-            Market Theory 2.0 integrates an Indian market research terminal scoped strictly to <strong>NSE</strong> and <strong>BSE</strong> listings using verified free public data sources only:
+            Market Theory 2.0 integrates an Indian market intelligence section scoped strictly to <strong>NSE</strong> and <strong>BSE</strong> research at a <strong>₹0 data budget</strong>, enforcing provider licensing and attribution rules:
           </p>
           <ul className="space-y-2 list-disc list-inside text-xs">
-            <li><strong>Quotes, Indices &amp; Historical OHLCV:</strong> Yahoo Finance public delayed/EOD chart &amp; summary endpoints (with optional Twelve Data free-tier EOD fallback when configured server-side). Intraday snapshots are delayed (~15 minutes); post-close figures reflect settled End-of-Day or previous close sessions.</li>
-            <li><strong>Corporate Announcements &amp; Notices:</strong> Official public RSS feeds published by NSE India (`nsearchives.nseindia.com`) and BSE India (`bseindia.com`), linked directly back to exchange filings.</li>
-            <li><strong>Market News:</strong> Google News India RSS headlines displayed strictly with original publisher attribution and outbound links.</li>
+            <li><strong>Index Valuation Series, Market Breadth, FII/DII Flows &amp; MTF Rates (Downstox Free Data CSVs):</strong> Published from <a href="https://downstox.com/data" target="_blank" rel="noopener noreferrer" className="text-emerald-700 dark:text-emerald-400 underline font-semibold">downstox.com/data</a> under Downstox&apos;s explicit CSV republication terms with visible attribution, data-as-of date (EOD / monthly settled), and source links. Note: As Downstox discloses on its Data page, NSE retains upstream rights in the raw source exchange data.</li>
+            <li><strong>Filings, Corporate Announcements, Financial Results &amp; Equity Quotes:</strong> Direct clickable link-outs to official primary exchange portals (<strong>NSE India</strong>, <strong>BSE India</strong>, <strong>SEBI</strong>, and <strong>RBI</strong>). Automated scraping of NSE/BSE RSS/XML/CSV endpoints is disabled.</li>
+            <li><strong>Disabled Third-Party Integrations:</strong> Yahoo Finance, Twelve Data free tier, Google News RSS, and TejHQ (public product redistribution terms unconfirmed/commercial) are completely disabled for public display pending formal exchange or vendor licensing.</li>
           </ul>
           <p className="text-xs font-mono text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-            Zero-Fabrication Rule: Delayed or End-of-Day data is never labeled as “live.” Every quote card displays its provider, timestamp (IST), and delay status. If a free provider omits a metric or rate-limits, Market Theory shows cached stale attribution or an explicit unavailable message—never invented prices.
+            Zero-Fabrication Rule: Delayed or End-of-Day data is never labeled as “live.” Every data card displays its provider, CSV data-as-of date, and status. When automated stock quotes or statements are unavailable or restricted, Market Theory shows missing-price placeholders (—) and official exchange links—never invented prices.
           </p>
         </div>
       </section>

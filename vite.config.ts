@@ -1,21 +1,32 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
-function localMarketApiPlugin(): Plugin {
+function localApiPlugin(): Plugin {
   return {
     name: 'market-theory-local-api',
     configureServer(server) {
-      server.middlewares.use('/api/market/', async (req, res, next) => {
+      // Load server-only variables (e.g. GEMINI_API_KEY) into Node's process.env for local /api/* execution;
+      // Vite never bundles non-VITE_ variables into browser code.
+      const serverEnv = loadEnv(server.config.mode, process.cwd(), '');
+      for (const [key, val] of Object.entries(serverEnv)) {
+        if (!key.startsWith('VITE_') && process.env[key] === undefined && val !== '') {
+          process.env[key] = val;
+        }
+      }
+
+      server.middlewares.use('/api/', async (req, res, next) => {
         try {
           const url = new URL(req.url || '/', 'http://localhost');
-          const endpoint = url.pathname.replace(/^\/+/, '').replace(/\/+$/, '');
-          if (!/^[a-z]+$/.test(endpoint)) {
+          const cleanPath = url.pathname.replace(/^\/+/, '').replace(/\/+$/, '');
+          const match = /^(market|ai)\/([a-z]+)$/.exec(cleanPath);
+          if (!match) {
             return next();
           }
 
-          const filePath = path.resolve(process.cwd(), 'api/market', `${endpoint}.ts`);
+          const [, group, endpoint] = match;
+          const filePath = path.resolve(process.cwd(), 'api', group, `${endpoint}.ts`);
           if (!fs.existsSync(filePath)) {
             res.statusCode = 404;
             res.setHeader('Content-Type', 'application/json');
@@ -23,9 +34,15 @@ function localMarketApiPlugin(): Plugin {
             return;
           }
 
-          const mod = await server.ssrLoadModule(`/api/market/${endpoint}.ts`);
+          const mod = await server.ssrLoadModule(`/api/${group}/${endpoint}.ts`);
           const handler = mod.default as (
-            apiReq: { method?: string; query: Record<string, string | string[] | undefined> },
+            apiReq: {
+              method?: string;
+              query: Record<string, string | string[] | undefined>;
+              body?: unknown;
+              headers?: Record<string, string | string[] | undefined>;
+              socket?: { remoteAddress?: string };
+            },
             apiRes: {
               status: (code: number) => unknown;
               setHeader: (k: string, v: string) => void;
@@ -37,6 +54,24 @@ function localMarketApiPlugin(): Plugin {
           for (const key of url.searchParams.keys()) {
             const values = url.searchParams.getAll(key);
             query[key] = values.length > 1 ? values : values[0];
+          }
+
+          let rawBody: string | undefined;
+          if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
+            const chunks: Buffer[] = [];
+            let size = 0;
+            for await (const chunk of req) {
+              const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+              size += buf.byteLength;
+              if (size > 64 * 1024) {
+                res.statusCode = 413;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ ok: false, error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds limit.' } }));
+                return;
+              }
+              chunks.push(buf);
+            }
+            rawBody = Buffer.concat(chunks).toString('utf8');
           }
 
           let statusCode = 200;
@@ -57,7 +92,16 @@ function localMarketApiPlugin(): Plugin {
             },
           };
 
-          await handler({ method: req.method, query }, apiRes);
+          await handler(
+            {
+              method: req.method,
+              query,
+              ...(rawBody !== undefined ? { body: rawBody } : {}),
+              headers: req.headers,
+              socket: { remoteAddress: req.socket?.remoteAddress },
+            },
+            apiRes
+          );
         } catch (err) {
           res.statusCode = 500;
           res.setHeader('Content-Type', 'application/json');
@@ -79,7 +123,7 @@ function localMarketApiPlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), localMarketApiPlugin()],
+  plugins: [react(), localApiPlugin()],
   build: {
     chunkSizeWarningLimit: 500,
     rolldownOptions: {

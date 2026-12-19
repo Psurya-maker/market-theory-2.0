@@ -4,6 +4,8 @@ import { Lesson } from '../../types';
 import { Badge } from '../common/Badge';
 import { Clock, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useProgress } from '../../hooks/useProgress';
+import { useTutor } from '../../hooks/useTutor';
+import { buildLessonTutorContext } from '../../lib/tutorScope';
 
 interface LessonCardProps {
   lesson: Lesson;
@@ -12,6 +14,7 @@ interface LessonCardProps {
 
 export const LessonCard: React.FC<LessonCardProps> = ({ lesson, index }) => {
   const { isLessonCompleted } = useProgress();
+  const { isOpen: tutorOpen, updateTutorContext } = useTutor();
   const completed = isLessonCompleted(lesson.id);
 
   const difficultyVariant =
@@ -20,7 +23,12 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, index }) => {
   return (
     <Link
       to={`/learn/${lesson.id}`}
-      className="group relative flex flex-col justify-between p-6 rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 dark:hover:border-emerald-500/40 shadow-editorial hover:shadow-editorial-lg transition-all duration-200"
+      onClick={() => {
+        if (tutorOpen) {
+          updateTutorContext(buildLessonTutorContext(lesson));
+        }
+      }}
+      className="group relative flex flex-col justify-between p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 dark:hover:border-emerald-500/40 shadow-editorial hover:shadow-editorial-lg transition-all duration-200"
     >
       <div>
         <div className="flex items-center justify-between gap-2 mb-3">
@@ -55,7 +63,7 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, index }) => {
         </p>
       </div>
 
-      <div className="mt-5 pt-4 border-t border-[#E8E2D5] dark:border-dark-border/60 flex items-center justify-between text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold">
+      <div className="mt-5 pt-4 border-t border-slate-200 dark:border-dark-border/60 flex items-center justify-between text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold">
         <span>{completed ? 'Review Chapter' : 'Read Chapter'}</span>
         <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
       </div>

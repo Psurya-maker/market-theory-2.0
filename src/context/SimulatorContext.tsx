@@ -1,19 +1,30 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { SimulatorState, FictionalCompany } from '../types';
-import { SIMULATOR_COMPANIES, INITIAL_SIMULATOR_BALANCE } from '../data/simulatorData';
+import React, { useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore } from 'react';
+import { SimulatorState, SyncStatus } from '../types';
+import { INITIAL_SIMULATOR_BALANCE } from '../data/simulatorData';
 import { useAuth } from '../hooks/useAuth';
 import {
   saveSimulatorToCloud,
   getSimulatorFromCloud,
   mergeSimulatorState
 } from '../lib/syncService';
+import {
+  getScopeKey,
+  getSimulatorStorageKey,
+  readScopedStorage,
+  writeScopedStorage
+} from '../lib/userStorage';
+import {
+  advanceSimulatedTradingDay,
+  getSimulatedCompanyBySymbol,
+  getSimulatedMarketSnapshot,
+  resetSimulatedMarketQuotes,
+  subscribeSimulatedMarket
+} from '../lib/simulatedMarketEngine';
 import { SimulatorContext, SimulatorContextType } from './simulatorContextStore';
 
-const SIMULATOR_STORAGE_KEY = 'market_theory_simulator_state_v2';
-const SIMULATOR_QUOTES_KEY = 'market_theory_sim_quotes';
-
-function createInitialSimulatorState(): SimulatorState {
+function createInitialSimulatorState(ownerUid: string | null | undefined): SimulatorState {
   return {
+    ownerUid: ownerUid?.trim() || 'guest',
     cashBalance: INITIAL_SIMULATOR_BALANCE,
     startingBalance: INITIAL_SIMULATOR_BALANCE,
     holdings: {},
@@ -23,124 +34,161 @@ function createInitialSimulatorState(): SimulatorState {
   };
 }
 
+interface ScopedSimulatorEnvelope {
+  scope: string;
+  data: SimulatorState;
+}
+
 export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isAuthenticated, logoutNonce } = useAuth();
-  const lastSyncedUidRef = useRef<string | null>(null);
-  const lastLogoutNonceRef = useRef<number>(logoutNonce);
+  const { uid, isAuthenticated, isAuthReady } = useAuth();
 
-  const [state, setState] = useState<SimulatorState>(() => {
-    try {
-      const saved = localStorage.getItem(SIMULATOR_STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch (e) {
-      console.error('Failed to load simulator state', e);
-    }
-    return createInitialSimulatorState();
+  const activeScope = !isAuthReady ? 'pending' : getScopeKey(uid);
+  const activeUidForScope = isAuthReady && isAuthenticated && uid ? uid : null;
+
+  const [syncState, setSyncState] = useState<{ scope: string; status: SyncStatus }>({
+    scope: 'pending',
+    status: 'idle',
   });
 
-  const [marketCompanies, setMarketCompanies] = useState<FictionalCompany[]>(() => {
-    try {
-      const savedQuotes = localStorage.getItem(SIMULATOR_QUOTES_KEY);
-      if (savedQuotes) {
-        return JSON.parse(savedQuotes);
-      }
-    } catch {
-      // fallback
+  const syncStatus: SyncStatus =
+    activeScope === 'pending'
+      ? 'idle'
+      : !activeUidForScope
+        ? 'local_only'
+        : syncState.scope === activeScope
+          ? syncState.status
+          : 'syncing';
+
+  // Shared simulated quotes store (only fires updates while an active feed subscriber is mounted)
+  const simMarket = useSyncExternalStore(
+    subscribeSimulatedMarket,
+    getSimulatedMarketSnapshot,
+    getSimulatedMarketSnapshot
+  );
+
+  const [scopedEnvelope, setScopedEnvelope] = useState<ScopedSimulatorEnvelope>(() => {
+    if (!isAuthReady) {
+      return { scope: 'pending', data: createInitialSimulatorState(null) };
     }
-    return SIMULATOR_COMPANIES;
+    const cached = readScopedStorage<SimulatorState>(getSimulatorStorageKey(activeUidForScope), activeUidForScope);
+    return {
+      scope: activeScope,
+      data: cached || createInitialSimulatorState(activeUidForScope)
+    };
   });
 
-  const stateRef = useRef<SimulatorState>(state);
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
+  const currentSimState: SimulatorState =
+    scopedEnvelope.scope === activeScope
+      ? scopedEnvelope.data
+      : (activeScope === 'pending'
+          ? createInitialSimulatorState(null)
+          : readScopedStorage<SimulatorState>(getSimulatorStorageKey(activeUidForScope), activeUidForScope) ||
+            createInitialSimulatorState(activeUidForScope));
 
-  // Reset in-memory state cleanly on explicit sign-out
+  const activeScopeRef = useRef<string>(activeScope);
+  const activeUidRef = useRef<string | null>(activeUidForScope);
+  const stateRef = useRef<SimulatorState>(currentSimState);
+
   useEffect(() => {
-    if (logoutNonce !== lastLogoutNonceRef.current) {
-      lastLogoutNonceRef.current = logoutNonce;
-      lastSyncedUidRef.current = null;
-      const fresh = createInitialSimulatorState();
-      stateRef.current = fresh;
-      setState(fresh);
-      setMarketCompanies(SIMULATOR_COMPANIES);
+    activeScopeRef.current = activeScope;
+    activeUidRef.current = activeUidForScope;
+    stateRef.current = currentSimState;
+  });
+
+  const syncSeqRef = useRef<number>(0);
+
+  // Cloud sync on auth change with strict UID isolation
+  useEffect(() => {
+    if (activeScope === 'pending' || !activeUidForScope) {
+      return;
     }
-  }, [logoutNonce]);
 
-  // Cloud sync on auth change
-  useEffect(() => {
+    const seq = ++syncSeqRef.current;
+    const scopeUid = activeUidForScope;
+    const scopeKey = activeScope;
+    const storageKey = getSimulatorStorageKey(scopeUid);
+    const cachedForScope = readScopedStorage<SimulatorState>(storageKey, scopeUid);
+
     let cancelled = false;
 
-    async function handleSimulatorSync() {
-      const currentUid = (user as { uid?: string } | null)?.uid;
-      if (!currentUid || !isAuthenticated) {
-        lastSyncedUidRef.current = null;
-        return;
-      }
-
-      if (lastSyncedUidRef.current === currentUid) return;
-
+    (async () => {
       try {
-        const cloudState = await getSimulatorFromCloud(currentUid);
-        if (cancelled) return;
-        const merged = mergeSimulatorState(stateRef.current, cloudState);
+        const cloudState = await getSimulatorFromCloud(scopeUid);
+        if (cancelled || seq !== syncSeqRef.current || activeUidRef.current !== scopeUid) return;
+
+        const baseInitial = createInitialSimulatorState(scopeUid);
+        const merged = mergeSimulatorState(cachedForScope, cloudState, baseInitial);
 
         stateRef.current = merged;
-        setState(merged);
-        localStorage.setItem(SIMULATOR_STORAGE_KEY, JSON.stringify(merged));
-        await saveSimulatorToCloud(currentUid, merged);
+        setScopedEnvelope({ scope: scopeKey, data: merged });
+        writeScopedStorage(storageKey, scopeUid, merged);
 
-        if (!cancelled) {
-          lastSyncedUidRef.current = currentUid;
+        if (!cloudState || cachedForScope) {
+          await saveSimulatorToCloud(scopeUid, merged);
+        }
+
+        if (!cancelled && seq === syncSeqRef.current && activeUidRef.current === scopeUid) {
+          setSyncState({ scope: scopeKey, status: 'synced' });
         }
       } catch (err) {
         console.error('Error during cloud simulator sync:', err);
+        if (!cancelled && seq === syncSeqRef.current && activeUidRef.current === scopeUid) {
+          setSyncState({ scope: scopeKey, status: 'error' });
+        }
       }
-    }
+    })();
 
-    handleSimulatorSync();
     return () => {
       cancelled = true;
     };
-  }, [user, isAuthenticated]);
+  }, [activeScope, activeUidForScope]);
 
+  // Persist strictly to owning user's storage slot when scope matches
   useEffect(() => {
-    try {
-      localStorage.setItem(SIMULATOR_STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [state]);
+    if (scopedEnvelope.scope === 'pending' || scopedEnvelope.scope !== activeScope) return;
+    writeScopedStorage(getSimulatorStorageKey(activeUidForScope), activeUidForScope, scopedEnvelope.data);
+  }, [scopedEnvelope, activeScope, activeUidForScope]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(SIMULATOR_QUOTES_KEY, JSON.stringify(marketCompanies));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [marketCompanies]);
+  const commitSimulatorUpdate = useCallback((updated: SimulatorState) => {
+    const targetScope = activeScopeRef.current;
+    const targetUid = activeUidRef.current;
+    if (targetScope === 'pending') return;
 
-  const syncSimulator = useCallback(async (newState: SimulatorState) => {
-    const currentUid = (user as { uid?: string } | null)?.uid;
-    if (isAuthenticated && currentUid) {
-      await saveSimulatorToCloud(currentUid, newState);
+    const owned: SimulatorState = {
+      ...updated,
+      ownerUid: targetUid || 'guest'
+    };
+    stateRef.current = owned;
+    setScopedEnvelope({ scope: targetScope, data: owned });
+    writeScopedStorage(getSimulatorStorageKey(targetUid), targetUid, owned);
+
+    if (targetUid) {
+      setSyncState({ scope: targetScope, status: 'syncing' });
+      void saveSimulatorToCloud(targetUid, owned).then(ok => {
+        if (activeUidRef.current === targetUid) {
+          setSyncState({ scope: targetScope, status: ok ? 'synced' : 'error' });
+        }
+      });
+    } else {
+      setSyncState({ scope: targetScope, status: 'local_only' });
     }
-  }, [user, isAuthenticated]);
+  }, []);
 
   const buyShares = useCallback((symbol: string, sharesToBuy: number): { success: boolean; message: string } => {
+    if (activeScopeRef.current === 'pending') {
+      return { success: false, message: 'Session is still initializing. Please try again.' };
+    }
     if (sharesToBuy <= 0 || !Number.isInteger(sharesToBuy)) {
       return { success: false, message: 'Please enter a valid whole number of shares.' };
     }
 
-    const company = marketCompanies.find(c => c.symbol === symbol);
+    const company = getSimulatedCompanyBySymbol(symbol);
     if (!company) {
       return { success: false, message: 'Company not found in simulated universe.' };
     }
 
     const prev = stateRef.current;
-    const totalCost = sharesToBuy * company.currentPrice;
+    const totalCost = Math.round(sharesToBuy * company.currentPrice * 100) / 100;
     if (totalCost > prev.cashBalance) {
       return {
         success: false,
@@ -169,7 +217,7 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const updated: SimulatorState = {
       ...prev,
-      cashBalance: prev.cashBalance - totalCost,
+      cashBalance: Math.round((prev.cashBalance - totalCost) * 100) / 100,
       holdings: {
         ...prev.holdings,
         [symbol]: {
@@ -183,14 +231,15 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       lastUpdated: new Date().toISOString()
     };
 
-    stateRef.current = updated;
-    setState(updated);
-    void syncSimulator(updated);
+    commitSimulatorUpdate(updated);
 
     return { success: true, message: `Successfully simulated purchase of ${sharesToBuy} shares of ${company.symbol}.` };
-  }, [marketCompanies, syncSimulator]);
+  }, [commitSimulatorUpdate]);
 
   const sellShares = useCallback((symbol: string, sharesToSell: number): { success: boolean; message: string } => {
+    if (activeScopeRef.current === 'pending') {
+      return { success: false, message: 'Session is still initializing. Please try again.' };
+    }
     if (sharesToSell <= 0 || !Number.isInteger(sharesToSell)) {
       return { success: false, message: 'Please enter a valid whole number of shares.' };
     }
@@ -204,14 +253,14 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
     }
 
-    const company = marketCompanies.find(c => c.symbol === symbol);
+    const company = getSimulatedCompanyBySymbol(symbol);
     if (!company) {
       return { success: false, message: 'Company not found.' };
     }
 
-    const totalProceeds = sharesToSell * company.currentPrice;
+    const totalProceeds = Math.round(sharesToSell * company.currentPrice * 100) / 100;
     const costBasisOfSold = sharesToSell * currentHolding.averageBuyPrice;
-    const realizedPnL = totalProceeds - costBasisOfSold;
+    const realizedPnL = Math.round((totalProceeds - costBasisOfSold) * 100) / 100;
 
     const remainingShares = currentHolding.shares - sharesToSell;
     const updatedHoldings = { ...prev.holdings };
@@ -240,60 +289,33 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const updated: SimulatorState = {
       ...prev,
-      cashBalance: prev.cashBalance + totalProceeds,
-      realizedGainLoss: prev.realizedGainLoss + realizedPnL,
+      cashBalance: Math.round((prev.cashBalance + totalProceeds) * 100) / 100,
+      realizedGainLoss: Math.round((prev.realizedGainLoss + realizedPnL) * 100) / 100,
       holdings: updatedHoldings,
       transactions: [newTx, ...prev.transactions],
       lastUpdated: new Date().toISOString()
     };
 
-    stateRef.current = updated;
-    setState(updated);
-    void syncSimulator(updated);
+    commitSimulatorUpdate(updated);
 
     return {
       success: true,
       message: `Sold ${sharesToSell} shares of ${symbol} for ₹${totalProceeds.toLocaleString('en-IN', { maximumFractionDigits: 2 })}.`
     };
-  }, [marketCompanies, syncSimulator]);
+  }, [commitSimulatorUpdate]);
 
   const simulateMarketDay = useCallback(() => {
-    setMarketCompanies(prevCompanies =>
-      prevCompanies.map(c => {
-        const percentDelta = (Math.random() * 7 - 3.2);
-        const priceChange = c.currentPrice * (percentDelta / 100);
-        const newPrice = Math.max(10, Math.round((c.currentPrice + priceChange) * 100) / 100);
-        const newHistory = [
-          ...c.priceHistory.slice(1),
-          { day: `Day ${c.priceHistory.length + 1}`, price: newPrice }
-        ];
-
-        return {
-          ...c,
-          currentPrice: newPrice,
-          dayChangePercent: Math.round(percentDelta * 100) / 100,
-          priceHistory: newHistory
-        };
-      })
-    );
+    advanceSimulatedTradingDay();
   }, []);
 
   const resetSimulator = useCallback(() => {
-    const fresh = createInitialSimulatorState();
-    stateRef.current = fresh;
-    setState(fresh);
-    setMarketCompanies(SIMULATOR_COMPANIES);
-    try {
-      localStorage.removeItem(SIMULATOR_STORAGE_KEY);
-      localStorage.removeItem(SIMULATOR_QUOTES_KEY);
-    } catch {
-      // ignore
-    }
-    void syncSimulator(fresh);
-  }, [syncSimulator]);
+    const fresh = createInitialSimulatorState(activeUidRef.current);
+    resetSimulatedMarketQuotes();
+    commitSimulatorUpdate(fresh);
+  }, [commitSimulatorUpdate]);
 
-  const holdingsList = useMemo(() => Object.values(state.holdings).map(h => {
-    const quote = marketCompanies.find(c => c.symbol === h.symbol);
+  const holdingsList = useMemo(() => Object.values(currentSimState.holdings).map(h => {
+    const quote = simMarket.companies.find(c => c.symbol === h.symbol);
     const currentPrice = quote ? quote.currentPrice : h.averageBuyPrice;
     const currentValue = h.shares * currentPrice;
     const unrealizedPnL = currentValue - h.totalCost;
@@ -308,31 +330,31 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       name: quote ? quote.name : h.symbol,
       sector: quote ? quote.sector : 'General'
     };
-  }), [state.holdings, marketCompanies]);
+  }), [currentSimState.holdings, simMarket.companies]);
 
   const investedValue = holdingsList.reduce((acc, h) => acc + h.currentValue, 0);
   const totalCostBasis = holdingsList.reduce((acc, h) => acc + h.totalCost, 0);
-  const totalPortfolioValue = state.cashBalance + investedValue;
+  const totalPortfolioValue = currentSimState.cashBalance + investedValue;
   const totalUnrealizedPnL = investedValue - totalCostBasis;
   const totalUnrealizedPnLPercent = totalCostBasis > 0 ? (totalUnrealizedPnL / totalCostBasis) * 100 : 0;
-  const netReturn = totalPortfolioValue - state.startingBalance;
-  const netReturnPercent = (netReturn / state.startingBalance) * 100;
+  const netReturn = totalPortfolioValue - currentSimState.startingBalance;
+  const netReturnPercent = (netReturn / currentSimState.startingBalance) * 100;
 
   const allocationData = useMemo(() => {
-    const palette = ['#3B82F6', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4', '#14B8A6'];
+    const palette = ['#2563EB', '#7C3AED', '#F59E0B', '#EC4899', '#0891B2', '#14B8A6'];
     return [
-      { name: 'Simulated Cash', value: Math.round(state.cashBalance), color: '#10B981' },
+      { name: 'Simulated Cash', value: Math.round(currentSimState.cashBalance), color: '#059669' },
       ...holdingsList.map((h, i) => ({
         name: h.symbol,
         value: Math.round(h.currentValue),
         color: palette[i % palette.length]
       }))
     ].filter(item => item.value > 0);
-  }, [state.cashBalance, holdingsList]);
+  }, [currentSimState.cashBalance, holdingsList]);
 
   const value: SimulatorContextType = {
-    state,
-    marketCompanies,
+    state: currentSimState,
+    marketCompanies: simMarket.companies,
     holdingsList,
     totalPortfolioValue,
     investedValue,
@@ -342,6 +364,7 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     netReturn,
     netReturnPercent,
     allocationData,
+    syncStatus,
     buyShares,
     sellShares,
     simulateMarketDay,

@@ -5,7 +5,9 @@ import type { UserProfile } from '../types';
 export interface AuthContextType {
   user: User | UserProfile | null;
   userProfile: UserProfile | null;
+  uid: string | null;
   isAuthenticated: boolean;
+  isAuthReady: boolean;
   loading: boolean;
   authError: string | null;
   clearAuthError: () => void;

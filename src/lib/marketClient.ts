@@ -4,11 +4,15 @@ import type {
   ChartRange,
   CorporateAnnouncement,
   ExchangeCode,
+  FiiDiiFlowPoint,
   HistoryPayload,
   IndexSnapshot,
+  IndexValuationDetail,
+  MarketBreadthPoint,
   MarketOverviewPayload,
   MarketProvenance,
   MoversPayload,
+  MtfBrokerRate,
   NewsArticle,
   QuoteData,
   SearchEquityResult,
@@ -20,7 +24,7 @@ async function fetchApiEnvelope<T>(
   path: string,
   signal?: AbortSignal
 ): Promise<ApiEnvelope<T>> {
-  const timeoutSignal = AbortSignal.timeout(10000);
+  const timeoutSignal = AbortSignal.timeout(12000);
   const combinedSignal = signal
     ? AbortSignal.any([signal, timeoutSignal])
     : timeoutSignal;
@@ -49,7 +53,7 @@ async function fetchApiEnvelope<T>(
       ok: false,
       data: null,
       provenance: {
-        provider: 'Market Theory Market Proxy',
+        provider: 'Market Theory API Proxy',
         exchange: 'NSE/BSE',
         asOf: new Date().toISOString(),
         delayStatus: 'UNAVAILABLE',
@@ -72,6 +76,38 @@ export function fetchMarketOverview(signal?: AbortSignal): Promise<ApiEnvelope<M
 
 export function fetchAllIndices(signal?: AbortSignal): Promise<ApiEnvelope<IndexSnapshot[]>> {
   return fetchApiEnvelope<IndexSnapshot[]>('/api/market/overview?mode=indices&scope=all', signal);
+}
+
+export function fetchIndexValuationHistory(
+  symbol: string,
+  signal?: AbortSignal
+): Promise<ApiEnvelope<IndexValuationDetail>> {
+  const params = new URLSearchParams({ mode: 'valuation', symbol });
+  return fetchApiEnvelope<IndexValuationDetail>(`/api/market/overview?${params.toString()}`, signal);
+}
+
+export function fetchMarketBreadthHistory(
+  limit = 90,
+  signal?: AbortSignal
+): Promise<ApiEnvelope<MarketBreadthPoint[]>> {
+  return fetchApiEnvelope<MarketBreadthPoint[]>(
+    `/api/market/overview?mode=breadth&limit=${limit}`,
+    signal
+  );
+}
+
+export function fetchFiiDiiHistory(
+  limit = 60,
+  signal?: AbortSignal
+): Promise<ApiEnvelope<FiiDiiFlowPoint[]>> {
+  return fetchApiEnvelope<FiiDiiFlowPoint[]>(
+    `/api/market/overview?mode=fiidii&limit=${limit}`,
+    signal
+  );
+}
+
+export function fetchMtfRates(signal?: AbortSignal): Promise<ApiEnvelope<MtfBrokerRate[]>> {
+  return fetchApiEnvelope<MtfBrokerRate[]>('/api/market/overview?mode=mtf', signal);
 }
 
 export function fetchStockQuote(

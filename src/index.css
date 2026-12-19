@@ -4,13 +4,13 @@
 
 @layer base {
   :root {
-    --color-bg-primary: #FAF8F5;
+    --color-bg-primary: #F1F5F9;
     --color-bg-surface: #FFFFFF;
     --color-bg-card: #FFFFFF;
-    --color-border: #E8E2D5;
-    --color-text-primary: #0A1322;
-    --color-text-secondary: #42526E;
-    --color-text-muted: #7A8B9E;
+    --color-border: #E2E8F0;
+    --color-text-primary: #0B192C;
+    --color-text-secondary: #475569;
+    --color-text-muted: #64748B;
   }
 
   .dark {

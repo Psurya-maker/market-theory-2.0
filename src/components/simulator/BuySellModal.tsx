@@ -82,7 +82,7 @@ export const BuySellModal: React.FC<BuySellModalProps> = ({
               className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold ${
                 mode === 'BUY'
                   ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                  : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                  : 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30'
               }`}
             >
               SIMULATED {mode}
@@ -106,13 +106,17 @@ export const BuySellModal: React.FC<BuySellModalProps> = ({
             <div className="text-[11px] text-slate-400">{company.sector}</div>
           </div>
           <div className="text-right">
-            <div className="text-sm font-bold text-slate-900 dark:text-white">
-              ₹{company.currentPrice.toFixed(2)}
-            </div>
-            <div className={`text-[11px] font-bold ${company.dayChangePercent >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-              {company.dayChangePercent >= 0 ? '+' : ''}{company.dayChangePercent}%
-            </div>
+              <div className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
+                ₹{company.currentPrice.toFixed(2)}
+              </div>
+              <div className={`text-[11px] font-bold tabular-nums ${company.dayChangePercent >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                {(company.dayChange ?? 0) >= 0 ? '+' : ''}₹{(company.dayChange ?? 0).toFixed(2)} ({company.dayChangePercent >= 0 ? '+' : ''}{company.dayChangePercent.toFixed(2)}%)
+              </div>
           </div>
+        </div>
+
+        <div className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 mt-3 text-center">
+          SIMULATED MARKET DATA — NOT REAL NSE/BSE QUOTES.
         </div>
 
         {/* Form */}
@@ -165,7 +169,7 @@ export const BuySellModal: React.FC<BuySellModalProps> = ({
             </div>
             <div className="flex justify-between pt-1 border-t border-slate-200 dark:border-dark-border/60 text-slate-700 dark:text-slate-300 font-bold">
               <span>Cash Remaining Post-Trade:</span>
-              <span className={availableCash - totalCost < 0 && mode === 'BUY' ? 'text-rose-500' : 'text-emerald-500'}>
+              <span className={availableCash - totalCost < 0 && mode === 'BUY' ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}>
                 ₹{(mode === 'BUY' ? availableCash - totalCost : availableCash + totalCost).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
               </span>
             </div>
@@ -176,7 +180,7 @@ export const BuySellModal: React.FC<BuySellModalProps> = ({
             <div
               className={`p-3 rounded-lg text-xs font-mono flex items-center gap-2 ${
                 feedback.type === 'error'
-                  ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
+                  ? 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20'
                   : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
               }`}
             >
@@ -191,7 +195,7 @@ export const BuySellModal: React.FC<BuySellModalProps> = ({
             className={`w-full py-3 rounded-xl font-bold font-mono text-sm tracking-wider uppercase transition-all shadow-md ${
               mode === 'BUY'
                 ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/20'
-                : 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20'
+                : 'bg-red-600 hover:bg-red-700 text-white shadow-red-600/20'
             }`}
           >
             Confirm Simulated {mode} Order

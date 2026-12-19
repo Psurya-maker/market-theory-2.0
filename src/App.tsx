@@ -9,6 +9,8 @@ import { AuthProvider } from './context/AuthContext';
 import { SimulatorProvider } from './context/SimulatorContext';
 import { ProgressProvider } from './context/ProgressContext';
 import { WatchlistProvider } from './context/WatchlistContext';
+import { TutorProvider } from './context/TutorContext';
+import { MarketTheoryTutorPanel } from './components/tutor/MarketTheoryTutorPanel';
 import { useProgress } from './hooks/useProgress';
 
 function lazyNamed<T extends ComponentType<Record<string, never>> | ComponentType<unknown>>(
@@ -81,7 +83,7 @@ const AppContent: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-dark-bg text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-[#F1F5F9] dark:bg-dark-bg text-slate-900 dark:text-slate-100 transition-colors duration-200">
       <Navbar onOpenSearch={() => setSearchOpen(true)} />
 
       <main className="flex-1 w-full">
@@ -130,6 +132,7 @@ const AppContent: React.FC = () => {
         isOpen={showAuthPrompt}
         onClose={() => setShowAuthPrompt(false)}
       />
+      <MarketTheoryTutorPanel />
     </div>
   );
 };
@@ -140,10 +143,12 @@ export function App() {
       <SimulatorProvider>
         <ProgressProvider>
           <WatchlistProvider>
-            <Router>
-              <ScrollToTop />
-              <AppContent />
-            </Router>
+            <TutorProvider>
+              <Router>
+                <ScrollToTop />
+                <AppContent />
+              </Router>
+            </TutorProvider>
           </WatchlistProvider>
         </ProgressProvider>
       </SimulatorProvider>

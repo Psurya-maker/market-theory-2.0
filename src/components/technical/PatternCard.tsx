@@ -11,7 +11,7 @@ export const PatternCard: React.FC<PatternCardProps> = ({ pattern }) => {
   const typeBadgeVariant = pattern.type === 'Bullish' ? 'emerald' : pattern.type === 'Bearish' ? 'rose' : 'gold';
 
   return (
-    <div className="rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-6 shadow-editorial hover:border-slate-300 dark:hover:border-dark-borderSubtle transition-all space-y-4 flex flex-col justify-between">
+    <div className="rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-6 shadow-editorial hover:border-slate-300 dark:hover:border-dark-borderSubtle transition-all space-y-4 flex flex-col justify-between">
       <div>
         {/* Header */}
         <div className="flex items-center justify-between gap-2 mb-3">

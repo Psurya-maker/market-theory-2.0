@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { LESSONS } from '../data/lessons';
 import { useProgress } from '../hooks/useProgress';
 import { Badge } from '../components/common/Badge';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
+import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
+import { useTutor } from '../hooks/useTutor';
+import { buildLessonTutorContext } from '../lib/tutorScope';
 import {
   CheckCircle2,
   Clock,
@@ -29,8 +32,14 @@ export const LessonDetailPage: React.FC = () => {
   } = useProgress();
 
   const [scrollProgress, setScrollProgress] = useState(0);
+  const { isOpen: tutorOpen } = useTutor();
 
   const lesson = LESSONS.find(l => l.id === lessonId);
+
+  const lessonTutorContext = useMemo(
+    () => (lesson ? buildLessonTutorContext(lesson) : null),
+    [lesson]
+  );
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -91,7 +100,7 @@ export const LessonDetailPage: React.FC = () => {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-10">
         {/* Top Breadcrumb & Curriculum Navigation */}
-        <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border text-xs font-mono">
+        <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border text-xs font-mono">
           <Link
             to="/learn"
             className="inline-flex items-center gap-1.5 text-slate-500 hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-400 transition-colors"
@@ -136,7 +145,7 @@ export const LessonDetailPage: React.FC = () => {
               className={`px-4 py-2.5 rounded-lg font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
                 completed
                   ? 'bg-emerald-700 text-white shadow-editorial'
-                  : 'bg-paper-100 dark:bg-dark-card hover:bg-paper-200 dark:hover:bg-dark-surface text-slate-700 dark:text-slate-200 border border-[#E8E2D5] dark:border-dark-border'
+                  : 'bg-paper-100 dark:bg-dark-card hover:bg-paper-200 dark:hover:bg-dark-surface text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-dark-border'
               }`}
             >
               <CheckCircle2 className={`w-4 h-4 ${completed ? 'text-white' : 'text-slate-400'}`} />
@@ -148,7 +157,7 @@ export const LessonDetailPage: React.FC = () => {
               className={`px-3.5 py-2.5 rounded-lg font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
                 bookmarked
                   ? 'bg-gold-500/15 text-gold-700 dark:text-gold-400 border border-gold-500/30'
-                  : 'bg-paper-100 dark:bg-dark-card hover:bg-paper-200 dark:hover:bg-dark-surface text-slate-700 dark:text-slate-200 border border-[#E8E2D5] dark:border-dark-border'
+                  : 'bg-paper-100 dark:bg-dark-card hover:bg-paper-200 dark:hover:bg-dark-surface text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-dark-border'
               }`}
             >
               {bookmarked ? (
@@ -158,11 +167,19 @@ export const LessonDetailPage: React.FC = () => {
               )}
               <span>{bookmarked ? 'Saved' : 'Bookmark'}</span>
             </button>
+
+            {lessonTutorContext && (
+              <AiTutorTriggerButton
+                context={lessonTutorContext}
+                label="Ask AI Tutor"
+                variant="primary"
+              />
+            )}
           </div>
         </header>
 
         {/* Learning Objectives Callout Box */}
-        <div className="p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border space-y-3">
+        <div className="p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border space-y-3">
           <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
             <BookOpen className="w-4 h-4" />
             <span>Core Learning Objectives</span>
@@ -179,11 +196,31 @@ export const LessonDetailPage: React.FC = () => {
 
         {/* Main Educational Content Sections */}
         <div className="space-y-10 text-slate-700 dark:text-slate-300 leading-relaxed text-base font-sans">
-          {lesson.contentSections.map((sec, idx) => (
+          {lesson.contentSections.map((sec, idx) => {
+            const sectionFullText = [
+              ...sec.body,
+              sec.keyFormula ? `Formula ${sec.keyFormula.name}: ${sec.keyFormula.formula} (${sec.keyFormula.explanation})` : '',
+              sec.callout ? `${sec.callout.title}: ${sec.callout.text}` : '',
+            ]
+              .filter(Boolean)
+              .join('\n');
+            const sectionContext = buildLessonTutorContext(lesson, {
+              heading: sec.heading,
+              content: sectionFullText,
+            });
+
+            return (
             <section key={idx} className="space-y-4">
-              <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white border-b border-[#E8E2D5] dark:border-dark-border/80 pb-2">
-                {sec.heading}
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-dark-border/80 pb-2">
+                <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white">
+                  {sec.heading}
+                </h2>
+                <AiTutorTriggerButton
+                  context={sectionContext}
+                  variant="section"
+                  label="Ask AI Tutor"
+                />
+              </div>
 
               <div className="space-y-3.5">
                 {sec.body.map((paragraph, pIdx) => (
@@ -195,7 +232,7 @@ export const LessonDetailPage: React.FC = () => {
 
               {/* Key Mathematical Formula Callout */}
               {sec.keyFormula && (
-                <div className="p-5 rounded-xl bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border space-y-2 font-mono">
+                <div className="p-5 rounded-xl bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border space-y-2 font-mono">
                   <div className="text-xs uppercase font-bold text-emerald-700 dark:text-emerald-400">
                     Formula: {sec.keyFormula.name}
                   </div>
@@ -237,11 +274,12 @@ export const LessonDetailPage: React.FC = () => {
                 </div>
               )}
             </section>
-          ))}
+            );
+          })}
         </div>
 
         {/* Key Takeaways Section */}
-        <div className="p-6 md:p-8 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-4">
+        <div className="p-6 md:p-8 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-4">
           <h3 className="text-lg font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
             <span>Chapter Digest & Key Takeaways</span>
@@ -259,7 +297,7 @@ export const LessonDetailPage: React.FC = () => {
         </div>
 
         {/* Chapter Completion Bar */}
-        <div className="p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
+        <div className="p-6 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
           <div>
             <span className="font-bold text-slate-900 dark:text-white block text-sm font-sans">
               Finished reading Chapter {currentIndex + 1}?
@@ -285,11 +323,11 @@ export const LessonDetailPage: React.FC = () => {
         </div>
 
         {/* Next & Previous Lesson Navigation */}
-        <nav className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#E8E2D5] dark:border-dark-border font-mono text-xs">
+        <nav className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200 dark:border-dark-border font-mono text-xs">
           {prevLesson ? (
             <Link
               to={`/learn/${prevLesson.id}`}
-              className="p-4 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-all text-left group shadow-editorial"
+              className="p-4 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 transition-all text-left group shadow-editorial"
             >
               <span className="text-[11px] text-slate-400 flex items-center gap-1 mb-1">
                 <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />
@@ -306,7 +344,7 @@ export const LessonDetailPage: React.FC = () => {
           {nextLesson ? (
             <Link
               to={`/learn/${nextLesson.id}`}
-              className="p-4 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-all text-right group shadow-editorial sm:col-start-2"
+              className="p-4 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 transition-all text-right group shadow-editorial sm:col-start-2"
             >
               <span className="text-[11px] text-slate-400 flex items-center justify-end gap-1 mb-1">
                 Next Chapter
@@ -334,6 +372,16 @@ export const LessonDetailPage: React.FC = () => {
         {/* Safety Banner */}
         <DisclaimerBanner variant="compact" />
       </div>
+
+      {!tutorOpen && lessonTutorContext && (
+        <div className="fixed bottom-5 right-5 z-50">
+          <AiTutorTriggerButton
+            context={lessonTutorContext}
+            label="AI Tutor"
+            variant="floating"
+          />
+        </div>
+      )}
     </article>
   );
 };

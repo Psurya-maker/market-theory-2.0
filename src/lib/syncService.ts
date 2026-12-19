@@ -19,6 +19,10 @@ import {
   WatchlistItem
 } from '../types';
 
+function assertSameAuthenticatedUid(uid: string): boolean {
+  return Boolean(isFirebaseConfigured && db && auth?.currentUser && uid && auth.currentUser.uid === uid);
+}
+
 // ==========================================
 // 1. USER PROFILE
 // ==========================================
@@ -27,9 +31,9 @@ export async function saveUserProfileToCloud(
   profile: UserProfile,
   options?: { preserveExistingCreatedAt?: boolean }
 ): Promise<void> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== profile.uid) return;
+  if (!assertSameAuthenticatedUid(profile.uid)) return;
   try {
-    const userRef = doc(db, 'users', profile.uid);
+    const userRef = doc(db!, 'users', profile.uid);
     const payload: Record<string, unknown> = {
       uid: profile.uid,
       displayName: profile.displayName || 'Learner',
@@ -54,9 +58,9 @@ export async function saveUserProfileToCloud(
 }
 
 export async function getUserProfileFromCloud(uid: string): Promise<UserProfile | null> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
+  if (!assertSameAuthenticatedUid(uid)) return null;
   try {
-    const userRef = doc(db, 'users', uid);
+    const userRef = doc(db!, 'users', uid);
     const snap = await getDoc(userRef);
     if (snap.exists()) {
       return snap.data() as UserProfile;
@@ -72,10 +76,12 @@ export async function getUserProfileFromCloud(uid: string): Promise<UserProfile 
 // ==========================================
 
 export async function saveProgressToCloud(uid: string, progress: UserProgress): Promise<boolean> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return false;
+  if (!assertSameAuthenticatedUid(uid)) return false;
+  if (progress.ownerUid && progress.ownerUid !== uid) return false;
   try {
-    const progressRef = doc(db, 'users', uid, 'progress', 'main');
+    const progressRef = doc(db!, 'users', uid, 'progress', 'main');
     await setDoc(progressRef, {
+      ownerUid: uid,
       completedLessons: progress.completedLessons || [],
       currentLesson: progress.currentLesson || '',
       lastVisitedLesson: progress.lastVisitedLesson || '',
@@ -85,7 +91,7 @@ export async function saveProgressToCloud(uid: string, progress: UserProgress): 
       bookmarks: progress.bookmarks || [],
       learningStreak: progress.learningStreak || 1,
       totalCompleted: progress.completedLessons.length,
-      updatedAt: new Date().toISOString()
+      updatedAt: progress.updatedAt || new Date().toISOString()
     }, { merge: true });
     return true;
   } catch (error) {
@@ -95,9 +101,9 @@ export async function saveProgressToCloud(uid: string, progress: UserProgress): 
 }
 
 export async function getProgressFromCloud(uid: string): Promise<Partial<UserProgress> | null> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
+  if (!assertSameAuthenticatedUid(uid)) return null;
   try {
-    const progressRef = doc(db, 'users', uid, 'progress', 'main');
+    const progressRef = doc(db!, 'users', uid, 'progress', 'main');
     const snap = await getDoc(progressRef);
     if (snap.exists()) {
       return snap.data() as Partial<UserProgress>;
@@ -108,14 +114,47 @@ export async function getProgressFromCloud(uid: string): Promise<Partial<UserPro
   return null;
 }
 
+export async function resetProgressInCloud(uid: string, freshProgress: UserProgress): Promise<boolean> {
+  if (!assertSameAuthenticatedUid(uid)) return false;
+  try {
+    const batch = writeBatch(db!);
+    const [attemptsSnap, bookmarksSnap] = await Promise.all([
+      getDocs(collection(db!, 'users', uid, 'quizAttempts')),
+      getDocs(collection(db!, 'users', uid, 'bookmarks'))
+    ]);
+    attemptsSnap.forEach(d => batch.delete(d.ref));
+    bookmarksSnap.forEach(d => batch.delete(d.ref));
+
+    const progressRef = doc(db!, 'users', uid, 'progress', 'main');
+    batch.set(progressRef, {
+      ownerUid: uid,
+      completedLessons: [],
+      currentLesson: freshProgress.currentLesson,
+      lastVisitedLesson: freshProgress.lastVisitedLesson,
+      quizScores: {},
+      quizAttempts: [],
+      startedPaths: [],
+      bookmarks: [],
+      learningStreak: 1,
+      totalCompleted: 0,
+      updatedAt: freshProgress.updatedAt
+    });
+    await batch.commit();
+    return true;
+  } catch (error) {
+    console.error('Error resetting progress in Firestore:', error);
+    return false;
+  }
+}
+
 // ==========================================
 // 3. QUIZ ATTEMPTS
 // ==========================================
 
 export async function saveQuizAttemptToCloud(uid: string, attempt: QuizAttempt): Promise<void> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  if (!assertSameAuthenticatedUid(uid)) return;
   try {
-    const attemptRef = doc(db, 'users', uid, 'quizAttempts', attempt.attemptId);
+    const attemptRef = doc(db!, 'users', uid, 'quizAttempts', attempt.attemptId);
     await setDoc(attemptRef, attempt, { merge: true });
   } catch (error) {
     console.error('Error saving quiz attempt to Firestore:', error);
@@ -123,9 +162,9 @@ export async function saveQuizAttemptToCloud(uid: string, attempt: QuizAttempt):
 }
 
 export async function getQuizAttemptsFromCloud(uid: string): Promise<QuizAttempt[]> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return [];
+  if (!assertSameAuthenticatedUid(uid)) return [];
   try {
-    const attemptsColl = collection(db, 'users', uid, 'quizAttempts');
+    const attemptsColl = collection(db!, 'users', uid, 'quizAttempts');
     const snap = await getDocs(attemptsColl);
     return snap.docs.map(d => d.data() as QuizAttempt);
   } catch (error) {
@@ -139,9 +178,9 @@ export async function getQuizAttemptsFromCloud(uid: string): Promise<QuizAttempt
 // ==========================================
 
 export async function saveBookmarkToCloud(uid: string, bookmark: Bookmark): Promise<void> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  if (!assertSameAuthenticatedUid(uid)) return;
   try {
-    const bRef = doc(db, 'users', uid, 'bookmarks', bookmark.id);
+    const bRef = doc(db!, 'users', uid, 'bookmarks', bookmark.id);
     await setDoc(bRef, bookmark, { merge: true });
   } catch (error) {
     console.error('Error saving bookmark to Firestore:', error);
@@ -149,9 +188,9 @@ export async function saveBookmarkToCloud(uid: string, bookmark: Bookmark): Prom
 }
 
 export async function removeBookmarkFromCloud(uid: string, bookmarkId: string): Promise<void> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  if (!assertSameAuthenticatedUid(uid)) return;
   try {
-    const bRef = doc(db, 'users', uid, 'bookmarks', bookmarkId);
+    const bRef = doc(db!, 'users', uid, 'bookmarks', bookmarkId);
     await deleteDoc(bRef);
   } catch (error) {
     console.error('Error deleting bookmark from Firestore:', error);
@@ -163,17 +202,21 @@ export async function removeBookmarkFromCloud(uid: string, bookmarkId: string): 
 // ==========================================
 
 export async function saveSimulatorToCloud(uid: string, simulator: SimulatorState): Promise<boolean> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return false;
+  if (!assertSameAuthenticatedUid(uid)) return false;
+  if (simulator.ownerUid && simulator.ownerUid !== uid) return false;
+  const timestamp = simulator.lastUpdated || new Date().toISOString();
   try {
-    const simRef = doc(db, 'users', uid, 'simulator', 'main');
+    const simRef = doc(db!, 'users', uid, 'simulator', 'main');
     await setDoc(simRef, {
+      ownerUid: uid,
       cashBalance: simulator.cashBalance,
       startingBalance: simulator.startingBalance,
       holdings: simulator.holdings || {},
       transactions: simulator.transactions || [],
       realizedGainLoss: simulator.realizedGainLoss || 0,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+      lastUpdated: timestamp,
+      updatedAt: timestamp
+    });
     return true;
   } catch (error) {
     console.error('Error saving simulator state to Firestore:', error);
@@ -182,12 +225,17 @@ export async function saveSimulatorToCloud(uid: string, simulator: SimulatorStat
 }
 
 export async function getSimulatorFromCloud(uid: string): Promise<SimulatorState | null> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
+  if (!assertSameAuthenticatedUid(uid)) return null;
   try {
-    const simRef = doc(db, 'users', uid, 'simulator', 'main');
+    const simRef = doc(db!, 'users', uid, 'simulator', 'main');
     const snap = await getDoc(simRef);
     if (snap.exists()) {
-      return snap.data() as SimulatorState;
+      const raw = snap.data() as SimulatorState & { updatedAt?: string };
+      return {
+        ...raw,
+        ownerUid: uid,
+        lastUpdated: raw.lastUpdated || raw.updatedAt || new Date().toISOString()
+      };
     }
   } catch (error) {
     console.error('Error fetching simulator state from Firestore:', error);
@@ -200,23 +248,23 @@ export async function getSimulatorFromCloud(uid: string): Promise<SimulatorState
 // ==========================================
 
 export async function deleteUserDataFromCloud(uid: string): Promise<void> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  if (!assertSameAuthenticatedUid(uid)) return;
   try {
-    const batch = writeBatch(db);
+    const batch = writeBatch(db!);
 
-    batch.delete(doc(db, 'users', uid, 'progress', 'main'));
-    batch.delete(doc(db, 'users', uid, 'simulator', 'main'));
-    batch.delete(doc(db, 'users', uid, 'watchlists', 'main'));
+    batch.delete(doc(db!, 'users', uid, 'progress', 'main'));
+    batch.delete(doc(db!, 'users', uid, 'simulator', 'main'));
+    batch.delete(doc(db!, 'users', uid, 'watchlists', 'main'));
 
     const [attemptsSnap, bookmarksSnap] = await Promise.all([
-      getDocs(collection(db, 'users', uid, 'quizAttempts')),
-      getDocs(collection(db, 'users', uid, 'bookmarks'))
+      getDocs(collection(db!, 'users', uid, 'quizAttempts')),
+      getDocs(collection(db!, 'users', uid, 'bookmarks'))
     ]);
 
     attemptsSnap.forEach(d => batch.delete(d.ref));
     bookmarksSnap.forEach(d => batch.delete(d.ref));
 
-    batch.delete(doc(db, 'users', uid));
+    batch.delete(doc(db!, 'users', uid));
     await batch.commit();
   } catch (error) {
     console.error('Error deleting user data from Firestore:', error);
@@ -224,121 +272,139 @@ export async function deleteUserDataFromCloud(uid: string): Promise<void> {
 }
 
 // ==========================================
-// 7. SMART MERGE UTILITIES
+// 7. STRICT OWNER-VERIFIED MERGE UTILITIES
 // ==========================================
 
 /**
- * Merges local device progress with cloud progress using Union and best-effort retention.
- * Guarantees zero data loss across devices.
+ * Merges same-UID offline cache with same-UID cloud progress.
+ * Refuses to merge if either payload belongs to a different ownerUid.
  */
 export function mergeUserProgress(
-  local: UserProgress,
-  cloud: Partial<UserProgress> | null
+  sameUidLocal: UserProgress | null,
+  cloud: Partial<UserProgress> | null,
+  fallbackInitial: UserProgress
 ): UserProgress {
-  if (!cloud) return local;
+  const expectedOwner = fallbackInitial.ownerUid;
+  const safeLocal =
+    sameUidLocal && (!sameUidLocal.ownerUid || !expectedOwner || sameUidLocal.ownerUid === expectedOwner)
+      ? sameUidLocal
+      : null;
+  const safeCloud =
+    cloud && (!cloud.ownerUid || !expectedOwner || cloud.ownerUid === expectedOwner)
+      ? cloud
+      : null;
 
-  // 1. Completed Lessons (Union of unique IDs)
+  if (!safeCloud && !safeLocal) return fallbackInitial;
+  if (!safeCloud) return { ...fallbackInitial, ...safeLocal, ownerUid: expectedOwner };
+  if (!safeLocal) {
+    return {
+      ...fallbackInitial,
+      ...safeCloud,
+      ownerUid: expectedOwner,
+      completedLessons: safeCloud.completedLessons || [],
+      quizScores: safeCloud.quizScores || {},
+      quizAttempts: safeCloud.quizAttempts || [],
+      startedPaths: safeCloud.startedPaths || [],
+      bookmarks: safeCloud.bookmarks || []
+    };
+  }
+
+  // Merge offline-same-UID cache + same-UID cloud
   const completedLessons = Array.from(
-    new Set([...(local.completedLessons || []), ...(cloud.completedLessons || [])])
+    new Set([...(safeLocal.completedLessons || []), ...(safeCloud.completedLessons || [])])
   );
 
-  // 2. Bookmarks (Union by targetId)
-  const existingBookmarkTargets = new Set((local.bookmarks || []).map(b => b.targetId));
-  const mergedBookmarks = [...(local.bookmarks || [])];
-  for (const cb of cloud.bookmarks || []) {
+  const existingBookmarkTargets = new Set((safeLocal.bookmarks || []).map(b => b.targetId));
+  const mergedBookmarks = [...(safeLocal.bookmarks || [])];
+  for (const cb of safeCloud.bookmarks || []) {
     if (!existingBookmarkTargets.has(cb.targetId)) {
       mergedBookmarks.push(cb);
       existingBookmarkTargets.add(cb.targetId);
     }
   }
 
-  // 3. Started Paths (Union)
   const startedPaths = Array.from(
-    new Set([...(local.startedPaths || []), ...(cloud.startedPaths || [])])
+    new Set([...(safeLocal.startedPaths || []), ...(safeCloud.startedPaths || [])])
   );
 
-  // 4. Quiz Scores (Keep highest percentage score)
   const quizScores: Record<string, { score: number; total: number; percentage: number; date: string }> = {
-    ...(local.quizScores || {})
+    ...(safeLocal.quizScores || {})
   };
-  if (cloud.quizScores) {
-    for (const [quizId, cloudScore] of Object.entries(cloud.quizScores)) {
+  if (safeCloud.quizScores) {
+    for (const [quizId, cloudScore] of Object.entries(safeCloud.quizScores)) {
       if (!quizScores[quizId] || cloudScore.percentage > quizScores[quizId].percentage) {
         quizScores[quizId] = cloudScore;
       }
     }
   }
 
-  // 5. Quiz Attempts (Merge by unique attemptId)
   const attemptMap = new Map<string, QuizAttempt>();
-  for (const a of local.quizAttempts || []) {
+  for (const a of safeLocal.quizAttempts || []) {
     attemptMap.set(a.attemptId, a);
   }
-  for (const a of cloud.quizAttempts || []) {
+  for (const a of safeCloud.quizAttempts || []) {
     attemptMap.set(a.attemptId, a);
   }
   const quizAttempts = Array.from(attemptMap.values()).sort(
     (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
   );
 
-  // 6. Current Lesson & Last Visited Lesson
-  const currentLesson = cloud.currentLesson || local.currentLesson || 'intro-to-stock-market';
-  const lastVisitedLesson = cloud.lastVisitedLesson || local.lastVisitedLesson || 'intro-to-stock-market';
-
-  // 7. Streak
-  const learningStreak = Math.max(local.learningStreak || 1, cloud.learningStreak || 1);
+  const localTs = Date.parse(safeLocal.updatedAt || '') || 0;
+  const cloudTs = Date.parse(safeCloud.updatedAt || '') || 0;
+  const newerCurrent = cloudTs >= localTs ? safeCloud.currentLesson : safeLocal.currentLesson;
+  const newerVisited = cloudTs >= localTs ? safeCloud.lastVisitedLesson : safeLocal.lastVisitedLesson;
 
   return {
+    ownerUid: expectedOwner,
     completedLessons,
-    currentLesson,
-    lastVisitedLesson,
+    currentLesson: newerCurrent || fallbackInitial.currentLesson,
+    lastVisitedLesson: newerVisited || fallbackInitial.lastVisitedLesson,
     quizScores,
     quizAttempts,
     startedPaths,
     bookmarks: mergedBookmarks,
-    learningStreak,
-    updatedAt: new Date().toISOString()
+    learningStreak: Math.max(safeLocal.learningStreak || 1, safeCloud.learningStreak || 1),
+    updatedAt: new Date(Math.max(localTs, cloudTs) || Date.now()).toISOString()
   };
 }
 
 /**
- * Merges simulated paper portfolios from local and cloud.
+ * Merges same-UID simulator state.
+ * Cloud is authoritative unless same-UID local cache has a strictly newer timestamp.
  */
 export function mergeSimulatorState(
-  local: SimulatorState,
-  cloud: SimulatorState | null
+  sameUidLocal: SimulatorState | null,
+  cloud: SimulatorState | null,
+  fallbackInitial: SimulatorState
 ): SimulatorState {
-  if (!cloud) return local;
+  const expectedOwner = fallbackInitial.ownerUid;
+  const safeLocal =
+    sameUidLocal && (!sameUidLocal.ownerUid || !expectedOwner || sameUidLocal.ownerUid === expectedOwner)
+      ? sameUidLocal
+      : null;
+  const safeCloud =
+    cloud && (!cloud.ownerUid || !expectedOwner || cloud.ownerUid === expectedOwner)
+      ? cloud
+      : null;
 
-  // If local has 0 transactions but cloud has transactions, cloud is authoritative
-  if (local.transactions.length === 0 && cloud.transactions.length > 0) {
-    return cloud;
-  }
+  if (!safeCloud && !safeLocal) return fallbackInitial;
+  if (!safeCloud) return { ...safeLocal!, ownerUid: expectedOwner };
+  if (!safeLocal) return { ...safeCloud, ownerUid: expectedOwner };
 
-  // Merge unique transactions by ID
-  const txMap = new Map();
-  for (const tx of local.transactions || []) {
-    txMap.set(tx.id, tx);
-  }
-  for (const tx of cloud.transactions || []) {
-    txMap.set(tx.id, tx);
-  }
-  const transactions = Array.from(txMap.values());
+  const localTime = Date.parse(safeLocal.lastUpdated || '') || 0;
+  const cloudTime = Date.parse(safeCloud.lastUpdated || '') || 0;
 
-  // Use the state that has more recent activity
-  const localTime = new Date(local.lastUpdated || 0).getTime();
-  const cloudTime = new Date(cloud.lastUpdated || 0).getTime();
-
-  if (cloudTime > localTime && Object.keys(cloud.holdings || {}).length > 0) {
+  // Prefer whichever snapshot for THIS UID was updated most recently (respects resets and cash updates)
+  if (cloudTime >= localTime) {
     return {
-      ...cloud,
-      transactions
+      ...safeCloud,
+      ownerUid: expectedOwner
     };
   }
 
   return {
-    ...local,
-    transactions
+    ...safeLocal,
+    ownerUid: expectedOwner
   };
 }
 
@@ -347,14 +413,16 @@ export function mergeSimulatorState(
 // ==========================================
 
 export async function saveWatchlistsToCloud(uid: string, watchlists: WatchlistState): Promise<boolean> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return false;
+  if (!assertSameAuthenticatedUid(uid)) return false;
+  if (watchlists.ownerUid && watchlists.ownerUid !== uid) return false;
   try {
-    const wlRef = doc(db, 'users', uid, 'watchlists', 'main');
+    const wlRef = doc(db!, 'users', uid, 'watchlists', 'main');
     await setDoc(wlRef, {
+      ownerUid: uid,
       lists: watchlists.lists || [],
       activeListId: watchlists.activeListId || '',
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+      updatedAt: watchlists.updatedAt || new Date().toISOString()
+    });
     return true;
   } catch (error) {
     console.error('Error saving watchlists to Firestore:', error);
@@ -363,12 +431,13 @@ export async function saveWatchlistsToCloud(uid: string, watchlists: WatchlistSt
 }
 
 export async function getWatchlistsFromCloud(uid: string): Promise<WatchlistState | null> {
-  if (!isFirebaseConfigured || !db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
+  if (!assertSameAuthenticatedUid(uid)) return null;
   try {
-    const wlRef = doc(db, 'users', uid, 'watchlists', 'main');
+    const wlRef = doc(db!, 'users', uid, 'watchlists', 'main');
     const snap = await getDoc(wlRef);
     if (snap.exists()) {
-      return snap.data() as WatchlistState;
+      const data = snap.data() as WatchlistState;
+      return { ...data, ownerUid: uid };
     }
   } catch (error) {
     console.error('Error fetching watchlists from Firestore:', error);
@@ -388,16 +457,35 @@ function mergeWatchlistItems(a: WatchlistItem[], b: WatchlistItem[]): WatchlistI
 }
 
 export function mergeWatchlistState(
-  local: WatchlistState,
-  cloud: WatchlistState | null
+  sameUidLocal: WatchlistState | null,
+  cloud: WatchlistState | null,
+  fallbackInitial: WatchlistState
 ): WatchlistState {
-  if (!cloud || !Array.isArray(cloud.lists) || cloud.lists.length === 0) return local;
+  const expectedOwner = fallbackInitial.ownerUid;
+  const safeLocal =
+    sameUidLocal && (!sameUidLocal.ownerUid || !expectedOwner || sameUidLocal.ownerUid === expectedOwner)
+      ? sameUidLocal
+      : null;
+  const safeCloud =
+    cloud && Array.isArray(cloud.lists) && cloud.lists.length > 0 && (!cloud.ownerUid || !expectedOwner || cloud.ownerUid === expectedOwner)
+      ? cloud
+      : null;
+
+  if (!safeCloud && !safeLocal) return fallbackInitial;
+  if (!safeCloud) return { ...safeLocal!, ownerUid: expectedOwner };
+  if (!safeLocal) return { ...safeCloud, ownerUid: expectedOwner };
+
+  const localTs = Date.parse(safeLocal.updatedAt || '') || 0;
+  const cloudTs = Date.parse(safeCloud.updatedAt || '') || 0;
+  if (cloudTs >= localTs) {
+    return { ...safeCloud, ownerUid: expectedOwner };
+  }
 
   const listMap = new Map<string, Watchlist>();
-  for (const l of local.lists || []) {
+  for (const l of safeLocal.lists || []) {
     listMap.set(l.id, l);
   }
-  for (const cl of cloud.lists || []) {
+  for (const cl of safeCloud.lists || []) {
     const existing = listMap.get(cl.id);
     if (existing) {
       listMap.set(cl.id, {
@@ -412,11 +500,12 @@ export function mergeWatchlistState(
   }
 
   const lists = Array.from(listMap.values());
-  const activeListId = lists.some(l => l.id === cloud.activeListId)
-    ? cloud.activeListId
-    : lists[0]?.id || local.activeListId;
+  const activeListId = lists.some(l => l.id === safeLocal.activeListId)
+    ? safeLocal.activeListId
+    : lists[0]?.id || safeCloud.activeListId;
 
   return {
+    ownerUid: expectedOwner,
     lists,
     activeListId,
     updatedAt: new Date().toISOString()

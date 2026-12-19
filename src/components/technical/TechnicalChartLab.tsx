@@ -33,7 +33,7 @@ export const TechnicalChartLab: React.FC = () => {
   const maxPrice = Math.max(...rawData.map(d => d.high)) * 1.015;
 
   return (
-    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-4 sm:p-6 shadow-editorial space-y-4">
+    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-4 sm:p-6 shadow-editorial space-y-4">
       {/* Top Header & Toggles */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-dark-border/80">
         <div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -6,31 +6,23 @@ import {
   Bookmark,
   BookOpen,
   Clock,
-  Newspaper,
+  ExternalLink,
+  Percent,
   RefreshCw,
   Search,
-  TrendingUp,
+  ShieldCheck,
 } from 'lucide-react';
 import { useMarketData } from '../hooks/useMarketData';
-import {
-  fetchMarketMovers,
-  fetchMarketNews,
-  fetchMarketOverview,
-} from '../lib/marketClient';
+import { fetchMarketOverview } from '../lib/marketClient';
 import { IndexSnapshotCard } from '../components/market/IndexSnapshotCard';
-import { MarketMoversTable } from '../components/market/MarketMoversTable';
+import { MarketBreadthFiiDiiPanel } from '../components/market/MarketBreadthFiiDiiPanel';
 import { SectorPerformanceGrid } from '../components/market/SectorPerformanceGrid';
-import { AnnouncementsFeed } from '../components/market/AnnouncementsFeed';
-import { MarketNewsFeed } from '../components/market/MarketNewsFeed';
+import { OfficialFilingsDirectory } from '../components/market/OfficialFilingsDirectory';
 import { QuoteAttributionBadge } from '../components/market/QuoteAttributionBadge';
 import { MarketDataErrorState } from '../components/market/MarketDataErrorState';
 import { PageSkeleton } from '../components/common/PageSkeleton';
-import type { ExchangeCode } from '../types/market';
 
 export const MarketsOverviewPage: React.FC = () => {
-  const [moversExchange, setMoversExchange] = useState<ExchangeCode>('NSE');
-  const [feedTab, setFeedTab] = useState<'announcements' | 'news'>('announcements');
-
   const {
     data: overview,
     provenance: overviewProv,
@@ -38,40 +30,10 @@ export const MarketsOverviewPage: React.FC = () => {
     error: overviewError,
     refetch: refetchOverview,
   } = useMarketData(fetchMarketOverview, {
-    cacheKey: 'market:overview',
-    freshSeconds: 120,
-    staleSeconds: 3600,
+    cacheKey: 'downstox:overview:v2',
+    freshSeconds: 900,
+    staleSeconds: 86400,
   });
-
-  const {
-    data: moversData,
-    provenance: moversProv,
-    loading: moversLoading,
-    error: moversError,
-    refetch: refetchMovers,
-  } = useMarketData(
-    signal => fetchMarketMovers(moversExchange, 8, signal),
-    {
-      cacheKey: `market:movers:${moversExchange}:8`,
-      freshSeconds: 180,
-      staleSeconds: 3600,
-    }
-  );
-
-  const {
-    data: newsData,
-    provenance: newsProv,
-    loading: newsLoading,
-    error: newsError,
-    refetch: refetchNews,
-  } = useMarketData(
-    signal => fetchMarketNews(undefined, 10, signal),
-    {
-      cacheKey: 'market:news:overview',
-      freshSeconds: 300,
-      staleSeconds: 3600,
-    }
-  );
 
   if (overviewLoading && !overview) {
     return <PageSkeleton />;
@@ -80,15 +42,15 @@ export const MarketsOverviewPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
       {/* Terminal Masthead Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-5 border-b border-[#E8E2D5] dark:border-dark-border">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-5 border-b border-slate-200 dark:border-dark-border">
         <div className="space-y-2.5 max-w-3xl">
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider">
               <Activity className="w-3.5 h-3.5" />
-              NSE & BSE Market Terminal
+              NSE &amp; BSE Research Terminal
             </span>
             {overview?.sessionStatus && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-paper-100 dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-slate-700 dark:text-slate-300 font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-paper-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300 font-semibold">
                 <Clock className="w-3.5 h-3.5 text-gold-500" />
                 {overview.sessionStatus.label}
               </span>
@@ -96,40 +58,40 @@ export const MarketsOverviewPage: React.FC = () => {
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white tracking-tight">
-            Indian Markets Overview
+            Indian Markets Intelligence &amp; Valuation Overview
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans leading-relaxed">
             {overview?.sessionStatus.note ||
-              'Free-source NSE and BSE benchmarks, top movers, sectoral breadth, corporate filings, and attributed financial news.'}
+              'Explore NSE & BSE market breadth, institutional FII/DII flows, index valuation multiples, broker MTF cost schedules, and official exchange filing links.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs shrink-0">
           <Link
             to="/watchlists"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-paper-100 dark:bg-dark-card hover:border-emerald-600/50 border border-[#E8E2D5] dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 hover:border-emerald-600/40 font-semibold"
           >
             <Bookmark className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>My Watchlists</span>
+            <span>Watchlists</span>
           </Link>
-
           <Link
             to="/markets/indices"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-paper-100 dark:bg-dark-card hover:border-emerald-600/50 border border-[#E8E2D5] dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 hover:border-emerald-600/40 font-semibold"
           >
-            <span>All Indices</span>
+            <span>All 30 Indices</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
-
+          <Link
+            to="/markets/news"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 hover:border-emerald-600/40 font-semibold"
+          >
+            <span>Exchange Filings</span>
+          </Link>
           <button
             type="button"
-            onClick={() => {
-              void refetchOverview();
-              void refetchMovers();
-              void refetchNews();
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition-colors shadow-editorial"
+            onClick={() => void refetchOverview()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${overviewLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -137,54 +99,97 @@ export const MarketsOverviewPage: React.FC = () => {
         </div>
       </div>
 
-      {overviewProv && <QuoteAttributionBadge provenance={overviewProv} />}
-
-      {/* 1. Benchmark & Broad Indices Grid */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white">
-              Benchmark & Broad Market Indices
+      {/* Compliance & Provenance Policy Notice */}
+      <div className="p-4 sm:p-5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="space-y-1 text-xs font-sans">
+            <h2 className="font-mono font-bold text-amber-800 dark:text-amber-300 uppercase">
+              {overview?.complianceBanner.title ||
+                'Attribution-Compliant & Zero-Scraping Market Data Policy'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-sans">
-              Click any NSE or BSE index card to open full historical charts and technical oscillators.
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+              {overview?.complianceBanner.summary ||
+                'Automated Yahoo Finance, Twelve Data free-tier, Google News RSS, and NSE/BSE XML/CSV scraping are disabled pending exchange permissions. Index P/E, breadth, FII/DII flows, and MTF rates use Downstox open CSVs with attribution; stock quotes and filings link directly to NSE/BSE.'}
             </p>
           </div>
+        </div>
+        <Link
+          to="/about"
+          className="inline-flex items-center gap-1 text-xs font-mono font-bold text-amber-800 dark:text-amber-300 hover:underline shrink-0"
+        >
+          <span>Full Provenance Policy</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      {/* 1. Market Breadth & Institutional Flows (Downstox EOD CSVs) */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white">
+            Market Breadth &amp; Institutional FII / DII Flows
+          </h2>
           <Link
-            to="/markets/indices"
-            className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 shrink-0"
+            to="/markets/movers"
+            className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
           >
-            <span>View Full Directory</span>
+            <span>Extended History &amp; Exchange Movers Links</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         {overviewError && !overview ? (
           <MarketDataErrorState
-            title="Unable to Load Benchmark Indices"
+            title="Unable to Load Downstox CSV Datasets"
             message={overviewError}
             provenance={overviewProv}
             onRetry={() => void refetchOverview()}
+            officialUrl="https://downstox.com/data"
+            officialLabel="Open Downstox Free Data"
           />
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {(overview?.indices || []).map(idx => (
-              <IndexSnapshotCard key={idx.id} index={idx} />
-            ))}
-          </div>
-        )}
+        ) : overview ? (
+          <MarketBreadthFiiDiiPanel
+            latestBreadth={overview.latestBreadth}
+            breadthHistory={overview.breadthHistory}
+            breadthProvenance={overview.breadthProvenance}
+            latestFiiDii={overview.latestFiiDii}
+            fiiDiiHistory={overview.fiiDiiHistory}
+            fiiDiiProvenance={overview.fiiDiiProvenance}
+          />
+        ) : null}
       </section>
 
-      {/* 2. Quick Stock Lookup & Theory Bridge Strip */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-        <div className="p-4 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial flex items-center justify-between gap-3">
+      {/* 2. Benchmark Indices Valuation Strip */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-[10px] uppercase text-slate-400 font-bold">Instant Lookup</div>
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white">
+              NSE &amp; BSE Benchmark Valuations
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-sans">
+              Monthly P/E, P/B, dividend yield, and 10-year historical medians from Downstox CSV archives plus official BSE links. Click any NSE index for its multi-decade valuation chart.
+            </p>
+          </div>
+          {overviewProv && <QuoteAttributionBadge provenance={overviewProv} compact />}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {(overview?.indices || []).map(idx => (
+            <IndexSnapshotCard key={idx.id} index={idx} />
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Quick Tools & Educational Tie-In Strip */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+        <div className="p-4 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[10px] uppercase text-slate-400 font-bold">Ticker Directory</div>
             <div className="text-sm font-serif font-bold text-slate-900 dark:text-white mt-0.5">
-              Search Any NSE / BSE Stock
+              Lookup Any NSE / BSE Symbol
             </div>
             <div className="text-[11px] font-sans text-slate-500 mt-0.5">
-              Press <kbd className="px-1.5 py-0.5 rounded bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border font-mono">⌘K</kbd> or <kbd className="px-1.5 py-0.5 rounded bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border font-mono">Ctrl+K</kbd>
+              Press <kbd className="px-1.5 py-0.5 rounded bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border font-mono">⌘K</kbd> or <kbd className="px-1.5 py-0.5 rounded bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border font-mono">Ctrl+K</kbd> for stock portals
             </div>
           </div>
           <Search className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -192,15 +197,15 @@ export const MarketsOverviewPage: React.FC = () => {
 
         <Link
           to="/fundamental-analysis"
-          className="p-4 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 shadow-editorial flex items-center justify-between gap-3 transition-colors"
+          className="p-4 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 shadow-editorial flex items-center justify-between gap-3 transition-colors"
         >
           <div>
-            <div className="text-[10px] uppercase text-purple-600 dark:text-purple-400 font-bold">Analysis Bridge</div>
+            <div className="text-[10px] uppercase text-purple-600 dark:text-purple-400 font-bold">Valuation Lab</div>
             <div className="text-sm font-serif font-bold text-slate-900 dark:text-white mt-0.5">
-              Test Stock Multiples in Ratio Lab
+              Test Filing Numbers in Ratio Lab
             </div>
             <div className="text-[11px] font-sans text-slate-500 mt-0.5">
-              Pre-load delayed NSE/BSE quotes into P/E & DCF
+              Run P/E, EPS, ROE, D/E &amp; DCF interactively
             </div>
           </div>
           <ArrowRight className="w-5 h-5 text-slate-400 shrink-0" />
@@ -208,169 +213,123 @@ export const MarketsOverviewPage: React.FC = () => {
 
         <Link
           to="/learn/nse-and-bse"
-          className="p-4 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 shadow-editorial flex items-center justify-between gap-3 transition-colors"
+          className="p-4 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 shadow-editorial flex items-center justify-between gap-3 transition-colors"
         >
           <div>
-            <div className="text-[10px] uppercase text-emerald-700 dark:text-emerald-400 font-bold">Curriculum Tie-In</div>
+            <div className="text-[10px] uppercase text-emerald-700 dark:text-emerald-400 font-bold">Curriculum Bridge</div>
             <div className="text-sm font-serif font-bold text-slate-900 dark:text-white mt-0.5">
-              How NSE & BSE Clearing Works
+              How NSE &amp; BSE Exchanges Work
             </div>
             <div className="text-[11px] font-sans text-slate-500 mt-0.5">
-              Read Chapter 3 in Market Foundations
+              Read Market Foundations &amp; Clearing Architecture
             </div>
           </div>
           <BookOpen className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
         </Link>
       </section>
 
-      {/* 3. Market Movers + Sector Performance */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-6 space-y-3">
+      {/* 4. Sector Valuations */}
+      {overview?.sectors && overview.sectors.length > 0 && (
+        <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Gainers, Losers & Most Active</span>
-            </h2>
-            <Link
-              to="/markets/movers"
-              className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
-            >
-              <span>Full Movers</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {moversLoading && !moversData ? (
-            <div className="h-80 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-6 flex items-center justify-center text-xs font-mono text-slate-400 animate-pulse">
-              Loading {moversExchange} top movers...
-            </div>
-          ) : moversError && !moversData ? (
-            <MarketDataErrorState
-              title="Market Movers Unavailable"
-              message={moversError}
-              provenance={moversProv}
-              onRetry={() => void refetchMovers()}
-            />
-          ) : moversData ? (
-            <MarketMoversTable
-              data={moversData}
-              provenance={moversProv}
-              exchange={moversExchange}
-              onExchangeChange={setMoversExchange}
-              compact
-            />
-          ) : null}
-        </div>
-
-        <div className="lg:col-span-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white">
-              Sectoral Breadth
-            </h2>
-            <Link
-              to="/markets/movers"
-              className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
-            >
-              <span>All NSE & BSE Sectors</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {overview?.sectors && overview.sectors.length > 0 ? (
-            <SectorPerformanceGrid
-              sectors={overview.sectors.slice(0, 9)}
-              provenance={overview.sectors[0]?.provenance || overviewProv}
-            />
-          ) : (
-            <MarketDataErrorState
-              title="Sector Performance Unavailable"
-              message="Sectoral index snapshots could not be loaded right now."
-              provenance={overviewProv}
-              onRetry={() => void refetchOverview()}
-            />
-          )}
-        </div>
-      </section>
-
-      {/* 4. Corporate Announcements & Market News */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E8E2D5] dark:border-dark-border">
-          <div className="flex items-center gap-2">
-            <Newspaper className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white">
-              Corporate Filings & Market News
+              Sector Index Multiples
             </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center p-0.5 rounded-lg bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-xs font-mono">
-              <button
-                type="button"
-                onClick={() => setFeedTab('announcements')}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  feedTab === 'announcements'
-                    ? 'bg-emerald-700 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                NSE/BSE Filings
-              </button>
-              <button
-                type="button"
-                onClick={() => setFeedTab('news')}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  feedTab === 'news'
-                    ? 'bg-emerald-700 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Attributed Market News
-              </button>
-            </div>
-
             <Link
-              to="/markets/news"
+              to="/markets/movers"
               className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
             >
-              <span>News & Filings Hub</span>
+              <span>All NSE &amp; BSE Sectors</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-        </div>
+          <SectorPerformanceGrid
+            sectors={overview.sectors.slice(0, 9)}
+            provenance={overview.sectors[0]?.provenance || overviewProv}
+          />
+        </section>
+      )}
 
-        {feedTab === 'announcements' ? (
-          <AnnouncementsFeed
-            announcements={overview?.recentAnnouncements || []}
-            provenance={
-              overview?.recentAnnouncements[0]
-                ? {
-                    provider: 'NSE India & BSE India Official RSS Feeds',
-                    exchange: 'NSE/BSE',
-                    asOf: overview.recentAnnouncements[0].publishedAt,
-                    delayStatus: 'OFFICIAL_FILING',
-                    delayLabel: 'Official Exchange Filings',
-                    isCached: Boolean(overviewProv?.isCached),
-                    isStale: Boolean(overviewProv?.isStale),
-                    sourceUrl: 'https://www.nseindia.com/companies-listing/corporate-filings-announcements',
-                  }
-                : overviewProv
-            }
-          />
-        ) : newsLoading && !newsData ? (
-          <div className="h-64 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-6 flex items-center justify-center text-xs font-mono text-slate-400 animate-pulse">
-            Loading attributed India financial news headlines...
+      {/* 5. Margin Trading Facility (MTF) Interest Cost Context */}
+      {overview?.mtfRates && overview.mtfRates.length > 0 && (
+        <section className="rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-5 shadow-editorial space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-dark-border">
+            <div className="flex items-center gap-2">
+              <Percent className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <div>
+                <h2 className="font-serif font-bold text-lg text-slate-900 dark:text-white">
+                  Broker Margin Funding (MTF) Cost Benchmark
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-sans">
+                  Published annual &amp; daily leverage costs across Indian brokers — compare hurdle rates before studying margin leverage.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/risk-management"
+              className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline shrink-0"
+            >
+              Study Leverage Risk →
+            </Link>
           </div>
-        ) : newsError && !newsData ? (
-          <MarketDataErrorState
-            title="Market News Feed Unavailable"
-            message={newsError}
-            provenance={newsProv}
-            onRetry={() => void refetchNews()}
-          />
-        ) : (
-          <MarketNewsFeed articles={newsData || []} provenance={newsProv} />
-        )}
-      </section>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs font-mono tabular-nums">
+              <thead className="bg-paper-50 dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th className="py-2.5 px-3">Broker</th>
+                  <th className="py-2.5 px-3 text-right">Annual Rate</th>
+                  <th className="py-2.5 px-3 text-right">Daily Rate</th>
+                  <th className="py-2.5 px-3 text-right hidden sm:table-cell">Eligible Stocks</th>
+                  <th className="py-2.5 px-3 text-right">Last Confirmed</th>
+                  <th className="py-2.5 px-3 text-right">Source Page</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-dark-border/40">
+                {overview.mtfRates.slice(0, 8).map(rate => (
+                  <tr key={rate.broker} className="hover:bg-paper-50 dark:hover:bg-dark-surface/50">
+                    <td className="py-2.5 px-3 font-sans font-bold text-slate-900 dark:text-white">
+                      {rate.broker}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-bold text-amber-700 dark:text-amber-400">
+                      {rate.annualPercent !== null ? `${rate.annualPercent.toFixed(2)}% p.a.` : rate.tiers || 'Slab'}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
+                      {rate.dailyPercent !== null ? `${rate.dailyPercent.toFixed(3)}%` : '—'}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300 hidden sm:table-cell">
+                      {rate.eligibleStockCount ? rate.eligibleStockCount.toLocaleString('en-IN') : '—'}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-slate-400">
+                      {rate.lastConfirmed || '—'}
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      {rate.sourceUrl ? (
+                        <a
+                          href={rate.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 hover:underline font-bold"
+                        >
+                          <span>Rate Page</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <QuoteAttributionBadge provenance={overview.mtfProvenance} compact />
+        </section>
+      )}
+
+      {/* 6. Official NSE & BSE Filings Directory */}
+      <OfficialFilingsDirectory compact />
     </div>
   );
 };

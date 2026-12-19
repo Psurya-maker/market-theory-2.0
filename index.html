@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -35,19 +35,18 @@
       (function() {
         try {
           var saved = localStorage.getItem('market_theory_theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'light') {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.classList.add('light');
-          } else {
+          if (saved === 'dark') {
             document.documentElement.classList.add('dark');
             document.documentElement.classList.remove('light');
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.classList.add('light');
           }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-[#FAF8F5] text-slate-900 dark:bg-[#080E1B] dark:text-slate-100 min-h-screen antialiased selection:bg-emerald-600 selection:text-white font-sans">
+  <body class="bg-[#F1F5F9] text-slate-900 dark:bg-[#080E1B] dark:text-slate-100 min-h-screen antialiased selection:bg-emerald-600 selection:text-white font-sans">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

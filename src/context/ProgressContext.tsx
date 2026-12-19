@@ -7,16 +7,22 @@ import {
   saveProgressToCloud,
   getProgressFromCloud,
   mergeUserProgress,
+  resetProgressInCloud,
   saveQuizAttemptToCloud,
   saveBookmarkToCloud,
   removeBookmarkFromCloud
 } from '../lib/syncService';
+import {
+  getProgressStorageKey,
+  getScopeKey,
+  readScopedStorage,
+  writeScopedStorage
+} from '../lib/userStorage';
 import { ProgressContext, ProgressContextType } from './progressContextStore';
 
-const PROGRESS_STORAGE_KEY = 'market_theory_user_progress_v2';
-
-function createInitialProgress(): UserProgress {
+function createInitialProgress(ownerUid: string | null | undefined): UserProgress {
   return {
+    ownerUid: ownerUid?.trim() || 'guest',
     completedLessons: [],
     currentLesson: 'intro-to-stock-market',
     lastVisitedLesson: 'intro-to-stock-market',
@@ -29,102 +35,147 @@ function createInitialProgress(): UserProgress {
   };
 }
 
-export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isAuthenticated, logoutNonce } = useAuth();
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
-  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+interface ScopedProgressEnvelope {
+  scope: string;
+  data: UserProgress;
+}
 
-  const [progress, setProgress] = useState<UserProgress>(() => {
-    try {
-      const saved = localStorage.getItem(PROGRESS_STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch (e) {
-      console.error('Failed to parse progress from localStorage', e);
-    }
-    return createInitialProgress();
+export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { uid, isAuthenticated, isAuthReady } = useAuth();
+
+  const activeScope = !isAuthReady ? 'pending' : getScopeKey(uid);
+  const activeUidForScope = isAuthReady && isAuthenticated && uid ? uid : null;
+
+  const [syncState, setSyncState] = useState<{ scope: string; status: SyncStatus }>({
+    scope: 'pending',
+    status: 'idle',
   });
 
-  const progressRef = useRef<UserProgress>(progress);
-  useEffect(() => {
-    progressRef.current = progress;
-  }, [progress]);
+  const syncStatus: SyncStatus =
+    activeScope === 'pending'
+      ? 'idle'
+      : !activeUidForScope
+        ? 'local_only'
+        : syncState.scope === activeScope
+          ? syncState.status
+          : 'syncing';
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
 
-  const lastSyncedUidRef = useRef<string | null>(null);
-  const lastLogoutNonceRef = useRef<number>(logoutNonce);
-
-  useEffect(() => {
-    if (logoutNonce !== lastLogoutNonceRef.current) {
-      lastLogoutNonceRef.current = logoutNonce;
-      lastSyncedUidRef.current = null;
-      const fresh = createInitialProgress();
-      progressRef.current = fresh;
-      setProgress(fresh);
-      setSyncStatus('local_only');
+  const [scopedEnvelope, setScopedEnvelope] = useState<ScopedProgressEnvelope>(() => {
+    if (!isAuthReady) {
+      return { scope: 'pending', data: createInitialProgress(null) };
     }
-  }, [logoutNonce]);
+    const key = getProgressStorageKey(activeUidForScope);
+    const cached = readScopedStorage<UserProgress>(key, activeUidForScope);
+    return {
+      scope: activeScope,
+      data: cached || createInitialProgress(activeUidForScope)
+    };
+  });
+
+  // Always expose the data matching the active user scope synchronously on every render
+  const currentProgress: UserProgress =
+    scopedEnvelope.scope === activeScope
+      ? scopedEnvelope.data
+      : (activeScope === 'pending'
+          ? createInitialProgress(null)
+          : readScopedStorage<UserProgress>(getProgressStorageKey(activeUidForScope), activeUidForScope) ||
+            createInitialProgress(activeUidForScope));
+
+  const activeScopeRef = useRef<string>(activeScope);
+  const activeUidRef = useRef<string | null>(activeUidForScope);
+  const progressRef = useRef<UserProgress>(currentProgress);
 
   useEffect(() => {
+    activeScopeRef.current = activeScope;
+    activeUidRef.current = activeUidForScope;
+    progressRef.current = currentProgress;
+  });
+
+  const syncSeqRef = useRef<number>(0);
+
+  // Sync user scope on authentication / account change
+  useEffect(() => {
+    if (activeScope === 'pending' || !activeUidForScope) {
+      return;
+    }
+
+    const seq = ++syncSeqRef.current;
+    const scopeUid = activeUidForScope;
+    const scopeKey = activeScope;
+    const storageKey = getProgressStorageKey(scopeUid);
+    const cachedForScope = readScopedStorage<UserProgress>(storageKey, scopeUid);
+
     let cancelled = false;
 
-    async function handleAuthSync() {
-      const currentUid = (user as { uid?: string } | null)?.uid;
-      if (!currentUid || !isAuthenticated) {
-        lastSyncedUidRef.current = null;
-        setSyncStatus('local_only');
-        return;
-      }
-
-      if (lastSyncedUidRef.current === currentUid) return;
-
-      setSyncStatus('syncing');
+    (async () => {
       try {
-        const cloudData = await getProgressFromCloud(currentUid);
-        if (cancelled) return;
-        const merged = mergeUserProgress(progressRef.current, cloudData);
+        const cloudData = await getProgressFromCloud(scopeUid);
+        if (cancelled || seq !== syncSeqRef.current || activeUidRef.current !== scopeUid) return;
+
+        const baseInitial = createInitialProgress(scopeUid);
+        const merged = mergeUserProgress(cachedForScope, cloudData, baseInitial);
 
         progressRef.current = merged;
-        setProgress(merged);
-        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(merged));
-        await saveProgressToCloud(currentUid, merged);
+        setScopedEnvelope({ scope: scopeKey, data: merged });
+        writeScopedStorage(storageKey, scopeUid, merged);
 
-        if (!cancelled) {
-          lastSyncedUidRef.current = currentUid;
-          setSyncStatus('synced');
+        // Only write back to cloud if we actually had same-UID offline changes or created first doc
+        if (!cloudData || cachedForScope) {
+          await saveProgressToCloud(scopeUid, merged);
+        }
+
+        if (!cancelled && seq === syncSeqRef.current && activeUidRef.current === scopeUid) {
+          setSyncState({ scope: scopeKey, status: 'synced' });
         }
       } catch (err) {
-        console.error('Error during cloud progress merge:', err);
-        if (!cancelled) {
-          setSyncStatus('error');
+        console.error('Error during cloud progress sync:', err);
+        if (!cancelled && seq === syncSeqRef.current && activeUidRef.current === scopeUid) {
+          setSyncState({ scope: scopeKey, status: 'error' });
         }
       }
-    }
+    })();
 
-    handleAuthSync();
     return () => {
       cancelled = true;
     };
-  }, [user, isAuthenticated]);
+  }, [activeScope, activeUidForScope]);
 
+  // Persist strictly to the owning user's storage slot only when scope matches
   useEffect(() => {
-    try {
-      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
-    } catch (e) {
-      console.error('Failed to save progress to localStorage', e);
-    }
-  }, [progress]);
+    if (scopedEnvelope.scope === 'pending' || scopedEnvelope.scope !== activeScope) return;
+    writeScopedStorage(getProgressStorageKey(activeUidForScope), activeUidForScope, scopedEnvelope.data);
+  }, [scopedEnvelope, activeScope, activeUidForScope]);
 
-  const syncToCloud = useCallback(async (updated: UserProgress) => {
-    const currentUid = (user as { uid?: string } | null)?.uid;
-    if (isAuthenticated && currentUid) {
-      setSyncStatus('syncing');
-      const success = await saveProgressToCloud(currentUid, updated);
-      setSyncStatus(success ? 'synced' : 'error');
-    } else {
-      setSyncStatus('local_only');
-    }
-  }, [user, isAuthenticated]);
+  const commitProgressUpdate = useCallback(
+    async (updated: UserProgress, extraCloudWrite?: (targetUid: string) => Promise<void>) => {
+      const targetScope = activeScopeRef.current;
+      const targetUid = activeUidRef.current;
+      if (targetScope === 'pending') return;
+
+      const owned: UserProgress = {
+        ...updated,
+        ownerUid: targetUid || 'guest'
+      };
+      progressRef.current = owned;
+      setScopedEnvelope({ scope: targetScope, data: owned });
+      writeScopedStorage(getProgressStorageKey(targetUid), targetUid, owned);
+
+      if (targetUid) {
+        setSyncState({ scope: targetScope, status: 'syncing' });
+        const success = await saveProgressToCloud(targetUid, owned);
+        if (extraCloudWrite) {
+          await extraCloudWrite(targetUid);
+        }
+        if (activeUidRef.current === targetUid) {
+          setSyncState({ scope: targetScope, status: success ? 'synced' : 'error' });
+        }
+      } else {
+        setSyncState({ scope: targetScope, status: 'local_only' });
+      }
+    },
+    []
+  );
 
   const markLessonCompleted = useCallback((lessonId: string) => {
     const prev = progressRef.current;
@@ -144,14 +195,12 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updatedAt: new Date().toISOString()
     };
 
-    progressRef.current = updated;
-    setProgress(updated);
-    void syncToCloud(updated);
+    void commitProgressUpdate(updated);
 
-    if (!isAuthenticated) {
+    if (!activeUidRef.current) {
       setShowAuthPrompt(true);
     }
-  }, [isAuthenticated, syncToCloud]);
+  }, [commitProgressUpdate]);
 
   const unmarkLessonCompleted = useCallback((lessonId: string) => {
     const prev = progressRef.current;
@@ -163,10 +212,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updatedAt: new Date().toISOString()
     };
 
-    progressRef.current = updated;
-    setProgress(updated);
-    void syncToCloud(updated);
-  }, [syncToCloud]);
+    void commitProgressUpdate(updated);
+  }, [commitProgressUpdate]);
 
   const toggleLessonCompleted = useCallback((lessonId: string) => {
     if (progressRef.current.completedLessons.includes(lessonId)) {
@@ -189,10 +236,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updatedAt: new Date().toISOString()
     };
 
-    progressRef.current = updated;
-    setProgress(updated);
-    void syncToCloud(updated);
-  }, [syncToCloud]);
+    void commitProgressUpdate(updated);
+  }, [commitProgressUpdate]);
 
   const saveQuizScore = useCallback(async (quizId: string, score: number, total: number) => {
     const percentage = Math.round((score / total) * 100);
@@ -224,21 +269,16 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updatedAt: completedAt
     };
 
-    progressRef.current = updated;
-    setProgress(updated);
-    void syncToCloud(updated);
+    await commitProgressUpdate(updated, targetUid => saveQuizAttemptToCloud(targetUid, newAttempt));
 
-    const currentUid = (user as { uid?: string } | null)?.uid;
-    if (isAuthenticated && currentUid) {
-      await saveQuizAttemptToCloud(currentUid, newAttempt);
-    } else {
+    if (!activeUidRef.current) {
       setShowAuthPrompt(true);
     }
-  }, [user, isAuthenticated, syncToCloud]);
+  }, [commitProgressUpdate]);
 
   const isBookmarked = useCallback((targetId: string): boolean => {
-    return (progress.bookmarks || []).some(b => b.targetId === targetId);
-  }, [progress.bookmarks]);
+    return (currentProgress.bookmarks || []).some(b => b.targetId === targetId);
+  }, [currentProgress.bookmarks]);
 
   const toggleBookmark = useCallback((
     type: 'lesson' | 'term' | 'topic',
@@ -247,16 +287,14 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     url: string,
     category?: string
   ) => {
-    const currentUid = (user as { uid?: string } | null)?.uid;
     const prev = progressRef.current;
     const existing = (prev.bookmarks || []).find(b => b.targetId === targetId);
     let updatedBookmarks: Bookmark[];
+    let extraCloudWrite: ((targetUid: string) => Promise<void>) | undefined;
 
     if (existing) {
       updatedBookmarks = prev.bookmarks.filter(b => b.targetId !== targetId);
-      if (isAuthenticated && currentUid) {
-        void removeBookmarkFromCloud(currentUid, existing.id);
-      }
+      extraCloudWrite = targetUid => removeBookmarkFromCloud(targetUid, existing.id);
     } else {
       const newBookmark: Bookmark = {
         id: `bm_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -268,9 +306,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         createdAt: new Date().toISOString()
       };
       updatedBookmarks = [newBookmark, ...(prev.bookmarks || [])];
-      if (isAuthenticated && currentUid) {
-        void saveBookmarkToCloud(currentUid, newBookmark);
-      }
+      extraCloudWrite = targetUid => saveBookmarkToCloud(targetUid, newBookmark);
     }
 
     const updated: UserProgress = {
@@ -279,20 +315,14 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updatedAt: new Date().toISOString()
     };
 
-    progressRef.current = updated;
-    setProgress(updated);
-    void syncToCloud(updated);
+    void commitProgressUpdate(updated, extraCloudWrite);
 
-    if (!isAuthenticated) {
+    if (!activeUidRef.current) {
       setShowAuthPrompt(true);
     }
-  }, [user, isAuthenticated, syncToCloud]);
+  }, [commitProgressUpdate]);
 
   const removeBookmark = useCallback((bookmarkId: string) => {
-    const currentUid = (user as { uid?: string } | null)?.uid;
-    if (isAuthenticated && currentUid) {
-      void removeBookmarkFromCloud(currentUid, bookmarkId);
-    }
     const prev = progressRef.current;
     const updatedBookmarks = (prev.bookmarks || []).filter(b => b.id !== bookmarkId);
     const updated: UserProgress = {
@@ -300,63 +330,65 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       bookmarks: updatedBookmarks,
       updatedAt: new Date().toISOString()
     };
-    progressRef.current = updated;
-    setProgress(updated);
-    void syncToCloud(updated);
-  }, [user, isAuthenticated, syncToCloud]);
+
+    void commitProgressUpdate(updated, targetUid => removeBookmarkFromCloud(targetUid, bookmarkId));
+  }, [commitProgressUpdate]);
 
   const resetAllProgress = useCallback(async () => {
-    const fresh = createInitialProgress();
-    progressRef.current = fresh;
-    setProgress(fresh);
-    try {
-      localStorage.removeItem(PROGRESS_STORAGE_KEY);
-    } catch (e) {
-      console.error(e);
-    }
+    const targetScope = activeScopeRef.current;
+    const targetUid = activeUidRef.current;
+    if (targetScope === 'pending') return;
 
-    const currentUid = (user as { uid?: string } | null)?.uid;
-    if (isAuthenticated && currentUid) {
-      await saveProgressToCloud(currentUid, fresh);
+    const fresh = createInitialProgress(targetUid);
+    progressRef.current = fresh;
+    setScopedEnvelope({ scope: targetScope, data: fresh });
+    writeScopedStorage(getProgressStorageKey(targetUid), targetUid, fresh);
+
+    if (targetUid) {
+      setSyncState({ scope: targetScope, status: 'syncing' });
+      const ok = await resetProgressInCloud(targetUid, fresh);
+      if (activeUidRef.current === targetUid) {
+        setSyncState({ scope: targetScope, status: ok ? 'synced' : 'error' });
+      }
     }
-  }, [user, isAuthenticated]);
+  }, []);
 
   const totalLessons = LESSONS.length;
-  const completedLessonsCount = progress.completedLessons.length;
+  const completedLessonsCount = currentProgress.completedLessons.length;
   const overallLessonPercentage = Math.round((completedLessonsCount / totalLessons) * 100);
 
   const getPathProgress = useCallback((pathId: 'beginner' | 'intermediate' | 'advanced') => {
     const path = LEARNING_PATHS.find(p => p.id === pathId);
     if (!path) return { completed: 0, total: 0, percentage: 0 };
     const pathLessonIds = path.lessonIds;
-    const completed = pathLessonIds.filter(id => progress.completedLessons.includes(id)).length;
+    const completed = pathLessonIds.filter(id => currentProgress.completedLessons.includes(id)).length;
     const total = pathLessonIds.length;
     const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
     return { completed, total, percentage };
-  }, [progress.completedLessons]);
+  }, [currentProgress.completedLessons]);
 
   const totalQuizzes = QUIZZES.length;
-  const quizzesTakenCount = Object.keys(progress.quizScores).length;
+  const quizzesTakenCount = Object.keys(currentProgress.quizScores).length;
   const averageQuizScore = quizzesTakenCount > 0
     ? Math.round(
-        Object.values(progress.quizScores).reduce((acc, curr) => acc + curr.percentage, 0) /
+        Object.values(currentProgress.quizScores).reduce((acc, curr) => acc + curr.percentage, 0) /
         quizzesTakenCount
       )
     : 0;
 
   const isLessonCompleted = useCallback(
-    (id: string) => progress.completedLessons.includes(id),
-    [progress.completedLessons]
+    (id: string) => currentProgress.completedLessons.includes(id),
+    [currentProgress.completedLessons]
   );
 
   const nextSuggestedLesson =
-    LESSONS.find(l => !progress.completedLessons.includes(l.id)) || LESSONS[0];
+    LESSONS.find(l => !currentProgress.completedLessons.includes(l.id)) || LESSONS[0];
 
   const currentLessonData =
-    LESSONS.find(l => l.id === progress.currentLesson) || nextSuggestedLesson;
+    LESSONS.find(l => l.id === currentProgress.currentLesson) || nextSuggestedLesson;
 
   const value: ProgressContextType = {
-    progress,
+    progress: currentProgress,
     markLessonCompleted,
     unmarkLessonCompleted,
     toggleLessonCompleted,
@@ -373,7 +405,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     averageQuizScore,
     nextSuggestedLesson,
     currentLessonData,
-    bookmarks: progress.bookmarks || [],
+    bookmarks: currentProgress.bookmarks || [],
     isBookmarked,
     toggleBookmark,
     removeBookmark,

@@ -3,11 +3,12 @@ import type { ExchangeCode, SearchEquityResult } from './types';
 export interface IndexDefinition {
   id: string;
   symbol: string;
-  yahooSymbol: string;
   exchange: ExchangeCode;
   name: string;
   category: 'benchmark' | 'sectoral' | 'broad';
   sectorLabel?: string;
+  downstoxSlug?: string;
+  officialUrl: string;
 }
 
 export interface EquityDefinition {
@@ -21,40 +22,297 @@ export interface EquityDefinition {
   sensex30?: boolean;
 }
 
+const NSE_INDEX_URL = 'https://www.nseindia.com/market-data/live-equity-market';
+const BSE_INDEX_URL = 'https://www.bseindia.com/sensex/IndicesWatch.aspx';
+
 export const INDEX_DEFINITIONS: IndexDefinition[] = [
   // Primary Benchmarks
-  { id: 'nifty50', symbol: 'NIFTY50', yahooSymbol: '^NSEI', exchange: 'NSE', name: 'NIFTY 50', category: 'benchmark' },
-  { id: 'sensex', symbol: 'SENSEX', yahooSymbol: '^BSESN', exchange: 'BSE', name: 'S&P BSE SENSEX', category: 'benchmark' },
-  { id: 'banknifty', symbol: 'BANKNIFTY', yahooSymbol: '^NSEBANK', exchange: 'NSE', name: 'NIFTY BANK', category: 'sectoral', sectorLabel: 'Banking' },
-  { id: 'niftyit', symbol: 'NIFTYIT', yahooSymbol: '^CNXIT', exchange: 'NSE', name: 'NIFTY IT', category: 'sectoral', sectorLabel: 'IT Services' },
-  { id: 'niftynext50', symbol: 'NIFTYNEXT50', yahooSymbol: '^NSMIDCP', exchange: 'NSE', name: 'NIFTY NEXT 50', category: 'broad' },
-  { id: 'niftymid50', symbol: 'NIFTYMIDCAP50', yahooSymbol: '^NSEMDCP50', exchange: 'NSE', name: 'NIFTY MIDCAP 50', category: 'broad' },
-  { id: 'nifty100', symbol: 'NIFTY100', yahooSymbol: '^CNX100', exchange: 'NSE', name: 'NIFTY 100', category: 'broad' },
-  { id: 'nifty500', symbol: 'NIFTY500', yahooSymbol: '^CRSLDX', exchange: 'NSE', name: 'NIFTY 500', category: 'broad' },
-  { id: 'bse100', symbol: 'BSE100', yahooSymbol: 'BSE-100.BO', exchange: 'BSE', name: 'S&P BSE 100', category: 'broad' },
-  { id: 'bse200', symbol: 'BSE200', yahooSymbol: 'BSE-200.BO', exchange: 'BSE', name: 'S&P BSE 200', category: 'broad' },
-  { id: 'bse500', symbol: 'BSE500', yahooSymbol: 'BSE-500.BO', exchange: 'BSE', name: 'S&P BSE 500', category: 'broad' },
+  {
+    id: 'nifty50',
+    symbol: 'NIFTY50',
+    exchange: 'NSE',
+    name: 'NIFTY 50',
+    category: 'benchmark',
+    downstoxSlug: 'nifty-50',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'sensex',
+    symbol: 'SENSEX',
+    exchange: 'BSE',
+    name: 'S&P BSE SENSEX',
+    category: 'benchmark',
+    officialUrl: BSE_INDEX_URL,
+  },
+  {
+    id: 'banknifty',
+    symbol: 'BANKNIFTY',
+    exchange: 'NSE',
+    name: 'NIFTY BANK',
+    category: 'sectoral',
+    sectorLabel: 'Banking',
+    downstoxSlug: 'nifty-bank',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftyit',
+    symbol: 'NIFTYIT',
+    exchange: 'NSE',
+    name: 'NIFTY IT',
+    category: 'sectoral',
+    sectorLabel: 'IT Services',
+    downstoxSlug: 'nifty-it',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftynext50',
+    symbol: 'NIFTYNEXT50',
+    exchange: 'NSE',
+    name: 'NIFTY NEXT 50',
+    category: 'broad',
+    downstoxSlug: 'nifty-next-50',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftymid50',
+    symbol: 'NIFTYMIDCAP50',
+    exchange: 'NSE',
+    name: 'NIFTY MIDCAP 50',
+    category: 'broad',
+    downstoxSlug: 'nifty-midcap-50',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftymid100',
+    symbol: 'NIFTYMIDCAP100',
+    exchange: 'NSE',
+    name: 'NIFTY MIDCAP 100',
+    category: 'broad',
+    downstoxSlug: 'nifty-midcap-100',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'nifty100',
+    symbol: 'NIFTY100',
+    exchange: 'NSE',
+    name: 'NIFTY 100',
+    category: 'broad',
+    downstoxSlug: 'nifty-100',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'nifty200',
+    symbol: 'NIFTY200',
+    exchange: 'NSE',
+    name: 'NIFTY 200',
+    category: 'broad',
+    downstoxSlug: 'nifty-200',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'nifty500',
+    symbol: 'NIFTY500',
+    exchange: 'NSE',
+    name: 'NIFTY 500',
+    category: 'broad',
+    downstoxSlug: 'nifty-500',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftysml50',
+    symbol: 'NIFTYSMLCAP50',
+    exchange: 'NSE',
+    name: 'NIFTY SMALLCAP 50',
+    category: 'broad',
+    downstoxSlug: 'nifty-smallcap-50',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftysml100',
+    symbol: 'NIFTYSMLCAP100',
+    exchange: 'NSE',
+    name: 'NIFTY SMALLCAP 100',
+    category: 'broad',
+    downstoxSlug: 'nifty-smallcap-100',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'bse100',
+    symbol: 'BSE100',
+    exchange: 'BSE',
+    name: 'S&P BSE 100',
+    category: 'broad',
+    officialUrl: BSE_INDEX_URL,
+  },
+  {
+    id: 'bse500',
+    symbol: 'BSE500',
+    exchange: 'BSE',
+    name: 'S&P BSE 500',
+    category: 'broad',
+    officialUrl: BSE_INDEX_URL,
+  },
 
-  // NSE Sectorals
-  { id: 'niftyauto', symbol: 'NIFTYAUTO', yahooSymbol: '^CNXAUTO', exchange: 'NSE', name: 'NIFTY AUTO', category: 'sectoral', sectorLabel: 'Automobiles' },
-  { id: 'niftypharma', symbol: 'NIFTYPHARMA', yahooSymbol: '^CNXPHARMA', exchange: 'NSE', name: 'NIFTY PHARMA', category: 'sectoral', sectorLabel: 'Healthcare & Pharma' },
-  { id: 'niftyfmcg', symbol: 'NIFTYFMCG', yahooSymbol: '^CNXFMCG', exchange: 'NSE', name: 'NIFTY FMCG', category: 'sectoral', sectorLabel: 'Consumer & FMCG' },
-  { id: 'niftymetal', symbol: 'NIFTYMETAL', yahooSymbol: '^CNXMETAL', exchange: 'NSE', name: 'NIFTY METAL', category: 'sectoral', sectorLabel: 'Metals & Mining' },
-  { id: 'niftyenergy', symbol: 'NIFTYENERGY', yahooSymbol: '^CNXENERGY', exchange: 'NSE', name: 'NIFTY ENERGY', category: 'sectoral', sectorLabel: 'Oil, Gas & Energy' },
-  { id: 'niftyrealty', symbol: 'NIFTYREALTY', yahooSymbol: '^CNXREALTY', exchange: 'NSE', name: 'NIFTY REALTY', category: 'sectoral', sectorLabel: 'Real Estate' },
-  { id: 'niftyfin', symbol: 'NIFTYFIN', yahooSymbol: '^CNXFIN', exchange: 'NSE', name: 'NIFTY FIN SERVICE', category: 'sectoral', sectorLabel: 'Financial Services' },
-  { id: 'niftypse', symbol: 'NIFTYPSE', yahooSymbol: '^CNXPSE', exchange: 'NSE', name: 'NIFTY PSE', category: 'sectoral', sectorLabel: 'Public Sector Enterprises' },
-  { id: 'niftyinfra', symbol: 'NIFTYINFRA', yahooSymbol: '^CNXINFRA', exchange: 'NSE', name: 'NIFTY INFRA', category: 'sectoral', sectorLabel: 'Infrastructure' },
-  { id: 'niftypsubank', symbol: 'NIFTYPSUBANK', yahooSymbol: '^CNXPSUBANK', exchange: 'NSE', name: 'NIFTY PSU BANK', category: 'sectoral', sectorLabel: 'PSU Banking' },
+  // NSE Sectoral Indices (covered by Downstox Index PE CSVs)
+  {
+    id: 'niftyauto',
+    symbol: 'NIFTYAUTO',
+    exchange: 'NSE',
+    name: 'NIFTY AUTO',
+    category: 'sectoral',
+    sectorLabel: 'Automobiles',
+    downstoxSlug: 'nifty-auto',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftypharma',
+    symbol: 'NIFTYPHARMA',
+    exchange: 'NSE',
+    name: 'NIFTY PHARMA',
+    category: 'sectoral',
+    sectorLabel: 'Healthcare & Pharma',
+    downstoxSlug: 'nifty-pharma',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftyfmcg',
+    symbol: 'NIFTYFMCG',
+    exchange: 'NSE',
+    name: 'NIFTY FMCG',
+    category: 'sectoral',
+    sectorLabel: 'Consumer & FMCG',
+    downstoxSlug: 'nifty-fmcg',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftymetal',
+    symbol: 'NIFTYMETAL',
+    exchange: 'NSE',
+    name: 'NIFTY METAL',
+    category: 'sectoral',
+    sectorLabel: 'Metals & Mining',
+    downstoxSlug: 'nifty-metal',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftyenergy',
+    symbol: 'NIFTYENERGY',
+    exchange: 'NSE',
+    name: 'NIFTY ENERGY',
+    category: 'sectoral',
+    sectorLabel: 'Oil, Gas & Energy',
+    downstoxSlug: 'nifty-energy',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftyrealty',
+    symbol: 'NIFTYREALTY',
+    exchange: 'NSE',
+    name: 'NIFTY REALTY',
+    category: 'sectoral',
+    sectorLabel: 'Real Estate',
+    downstoxSlug: 'nifty-realty',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftyfin',
+    symbol: 'NIFTYFIN',
+    exchange: 'NSE',
+    name: 'NIFTY FIN SERVICE',
+    category: 'sectoral',
+    sectorLabel: 'Financial Services',
+    downstoxSlug: 'nifty-financial-services',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftyinfra',
+    symbol: 'NIFTYINFRA',
+    exchange: 'NSE',
+    name: 'NIFTY INFRA',
+    category: 'sectoral',
+    sectorLabel: 'Infrastructure',
+    downstoxSlug: 'nifty-infra',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftypsubank',
+    symbol: 'NIFTYPSUBANK',
+    exchange: 'NSE',
+    name: 'NIFTY PSU BANK',
+    category: 'sectoral',
+    sectorLabel: 'PSU Banking',
+    downstoxSlug: 'nifty-psu-bank',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftymedia',
+    symbol: 'NIFTYMEDIA',
+    exchange: 'NSE',
+    name: 'NIFTY MEDIA',
+    category: 'sectoral',
+    sectorLabel: 'Media & Entertainment',
+    downstoxSlug: 'nifty-media',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftyconsumption',
+    symbol: 'NIFTYCONSUMPTION',
+    exchange: 'NSE',
+    name: 'NIFTY INDIA CONSUMPTION',
+    category: 'sectoral',
+    sectorLabel: 'India Consumption',
+    downstoxSlug: 'nifty-consumption',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftycommodities',
+    symbol: 'NIFTYCOMMODITIES',
+    exchange: 'NSE',
+    name: 'NIFTY COMMODITIES',
+    category: 'sectoral',
+    sectorLabel: 'Commodities',
+    downstoxSlug: 'nifty-commodities',
+    officialUrl: NSE_INDEX_URL,
+  },
+  {
+    id: 'niftycpse',
+    symbol: 'NIFTYCPSE',
+    exchange: 'NSE',
+    name: 'NIFTY CPSE',
+    category: 'sectoral',
+    sectorLabel: 'CPSE',
+    downstoxSlug: 'nifty-cpse',
+    officialUrl: NSE_INDEX_URL,
+  },
 
-  // BSE Sectorals
-  { id: 'bsebankex', symbol: 'BSEBANKEX', yahooSymbol: 'BSE-BANK.BO', exchange: 'BSE', name: 'S&P BSE BANKEX', category: 'sectoral', sectorLabel: 'Banking (BSE)' },
-  { id: 'bseit', symbol: 'BSEIT', yahooSymbol: 'BSE-IT.BO', exchange: 'BSE', name: 'S&P BSE IT', category: 'sectoral', sectorLabel: 'IT Services (BSE)' },
-  { id: 'bseauto', symbol: 'BSEAUTO', yahooSymbol: 'BSE-AUTO.BO', exchange: 'BSE', name: 'S&P BSE AUTO', category: 'sectoral', sectorLabel: 'Automobiles (BSE)' },
-  { id: 'bsehc', symbol: 'BSEHC', yahooSymbol: 'BSE-HC.BO', exchange: 'BSE', name: 'S&P BSE HEALTHCARE', category: 'sectoral', sectorLabel: 'Healthcare (BSE)' },
-  { id: 'bsefmcg', symbol: 'BSEFMCG', yahooSymbol: 'BSE-FMCG.BO', exchange: 'BSE', name: 'S&P BSE FMCG', category: 'sectoral', sectorLabel: 'Consumer & FMCG (BSE)' },
-  { id: 'bsemetal', symbol: 'BSEMETAL', yahooSymbol: 'BSE-METAL.BO', exchange: 'BSE', name: 'S&P BSE METAL', category: 'sectoral', sectorLabel: 'Metals (BSE)' },
-  { id: 'bserealty', symbol: 'BSEREALTY', yahooSymbol: 'BSE-REALTY.BO', exchange: 'BSE', name: 'S&P BSE REALTY', category: 'sectoral', sectorLabel: 'Real Estate (BSE)' },
+  // BSE Sectorals (official BSE portal link-outs)
+  {
+    id: 'bsebankex',
+    symbol: 'BSEBANKEX',
+    exchange: 'BSE',
+    name: 'S&P BSE BANKEX',
+    category: 'sectoral',
+    sectorLabel: 'Banking (BSE)',
+    officialUrl: BSE_INDEX_URL,
+  },
+  {
+    id: 'bseit',
+    symbol: 'BSEIT',
+    exchange: 'BSE',
+    name: 'S&P BSE IT',
+    category: 'sectoral',
+    sectorLabel: 'IT Services (BSE)',
+    officialUrl: BSE_INDEX_URL,
+  },
+  {
+    id: 'bsehc',
+    symbol: 'BSEHC',
+    exchange: 'BSE',
+    name: 'S&P BSE HEALTHCARE',
+    category: 'sectoral',
+    sectorLabel: 'Healthcare (BSE)',
+    officialUrl: BSE_INDEX_URL,
+  },
 ];
 
 export const CURATED_EQUITIES: EquityDefinition[] = [
@@ -142,28 +400,30 @@ export function normalizeSymbol(raw: unknown): string | null {
 export function resolveInstrument(rawSymbol: string, rawExchange?: string): {
   symbol: string;
   exchange: ExchangeCode;
-  yahooSymbol: string;
   name: string;
   sector: string;
+  bseCode?: string;
+  downstoxSlug?: string;
+  officialUrl: string;
   isIndex: boolean;
 } | null {
   const cleaned = normalizeSymbol(rawSymbol);
   if (!cleaned) return null;
 
-  // Check index match by id, symbol, or yahooSymbol
   const indexHit = INDEX_DEFINITIONS.find(
     idx =>
       idx.symbol === cleaned ||
       idx.id.toUpperCase() === cleaned ||
-      idx.yahooSymbol.toUpperCase() === rawSymbol.trim().toUpperCase()
+      (idx.downstoxSlug && idx.downstoxSlug.toUpperCase() === cleaned)
   );
   if (indexHit) {
     return {
       symbol: indexHit.symbol,
       exchange: indexHit.exchange,
-      yahooSymbol: indexHit.yahooSymbol,
       name: indexHit.name,
       sector: indexHit.sectorLabel || 'Market Index',
+      downstoxSlug: indexHit.downstoxSlug,
+      officialUrl: indexHit.officialUrl,
       isIndex: true,
     };
   }
@@ -174,97 +434,53 @@ export function resolveInstrument(rawSymbol: string, rawExchange?: string): {
   );
 
   if (equityHit) {
-    const exchange: ExchangeCode = requestedExchange || (cleaned === equityHit.bseCode ? 'BSE' : 'NSE');
-    const yahooSymbol =
+    const exchange: ExchangeCode =
+      requestedExchange || (cleaned === equityHit.bseCode ? 'BSE' : 'NSE');
+    const officialUrl =
       exchange === 'BSE'
-        ? `${equityHit.symbol}.BO`
-        : `${equityHit.symbol}.NS`;
+        ? 'https://www.bseindia.com/stock-share-price/'
+        : `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(equityHit.symbol)}`;
 
     return {
       symbol: equityHit.symbol,
       exchange,
-      yahooSymbol,
       name: equityHit.name,
       sector: equityHit.sector,
+      bseCode: equityHit.bseCode,
+      officialUrl,
       isIndex: false,
     };
   }
 
   const exchange = requestedExchange || (/^\d{5,6}$/.test(cleaned) ? 'BSE' : 'NSE');
-  const yahooSymbol = `${cleaned}.${exchange === 'BSE' ? 'BO' : 'NS'}`;
+  const officialUrl =
+    exchange === 'BSE'
+      ? 'https://www.bseindia.com/stock-share-price/'
+      : `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(cleaned)}`;
+
   return {
     symbol: cleaned,
     exchange,
-    yahooSymbol,
     name: cleaned,
     sector: 'NSE/BSE Listed Equity',
+    officialUrl,
     isIndex: false,
   };
 }
 
-let cachedNseEquityList: { loadedAt: number; items: SearchEquityResult[] } | null = null;
-const NSE_CSV_TTL_MS = 24 * 60 * 60 * 1000;
-
-export async function getNseEquityDirectory(): Promise<SearchEquityResult[]> {
-  if (cachedNseEquityList && Date.now() - cachedNseEquityList.loadedAt < NSE_CSV_TTL_MS) {
-    return cachedNseEquityList.items;
-  }
-
-  try {
-    const res = await fetch('https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv', {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      },
-      signal: AbortSignal.timeout(5500),
-    });
-
-    if (!res.ok) throw new Error(`NSE EQUITY_L status ${res.status}`);
-    const csv = await res.text();
-    const lines = csv.split(/\r?\n/);
-    const curatedMap = new Map(CURATED_EQUITIES.map(eq => [eq.symbol, eq]));
-    const parsed: SearchEquityResult[] = [];
-
-    for (let i = 1; i < lines.length; i++) {
-      const line = lines[i]?.trim();
-      if (!line) continue;
-      const parts = line.split(',');
-      if (parts.length < 7) continue;
-
-      const symbol = parts[0]?.trim().toUpperCase();
-      const name = parts[1]?.trim();
-      const series = parts[2]?.trim().toUpperCase();
-      const isin = parts[6]?.trim().toUpperCase();
-
-      if (!symbol || !name) continue;
-      if (series !== 'EQ' && series !== 'BE' && series !== 'SM') continue;
-
-      const curated = curatedMap.get(symbol);
-      parsed.push({
-        symbol,
-        name: curated?.name || name,
-        exchange: 'NSE',
-        exchanges: curated?.exchanges || ['NSE', 'BSE'],
-        sector: curated?.sector || 'NSE Listed Equity',
-        isin,
-        type: 'EQUITY',
-      });
-    }
-
-    if (parsed.length > 100) {
-      cachedNseEquityList = { loadedAt: Date.now(), items: parsed };
-      return parsed;
-    }
-  } catch {
-    // Fallback cleanly to curated list if NSE archive download times out
-  }
-
+/**
+ * Offline curated equity directory only.
+ * Automated bulk scraping of NSE/BSE CSV archives (such as EQUITY_L.csv) is disabled
+ * to comply with exchange data redistribution terms.
+ */
+export function getCuratedEquityDirectory(): SearchEquityResult[] {
   return CURATED_EQUITIES.map(eq => ({
     symbol: eq.symbol,
     name: eq.name,
     exchange: 'NSE',
     exchanges: eq.exchanges,
     sector: eq.sector,
+    bseCode: eq.bseCode,
     type: 'EQUITY',
   }));
 }

@@ -7,11 +7,15 @@ import {
   mergeWatchlistState,
   saveWatchlistsToCloud,
 } from '../lib/syncService';
+import {
+  getScopeKey,
+  getWatchlistStorageKey,
+  readScopedStorage,
+  writeScopedStorage,
+} from '../lib/userStorage';
 import { WatchlistContext, WatchlistContextType } from './watchlistContextStore';
 
-const WATCHLIST_STORAGE_KEY = 'market_theory_watchlists_v1';
-
-function createDefaultWatchlistState(): WatchlistState {
+function createDefaultWatchlistState(ownerUid: string | null | undefined): WatchlistState {
   const now = new Date().toISOString();
   const defaultList: Watchlist = {
     id: 'default-nifty-core',
@@ -28,128 +32,166 @@ function createDefaultWatchlistState(): WatchlistState {
   };
 
   return {
+    ownerUid: ownerUid?.trim() || 'guest',
     lists: [defaultList],
     activeListId: defaultList.id,
     updatedAt: now,
   };
 }
 
-export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isAuthenticated, logoutNonce } = useAuth();
-  const { setShowAuthPrompt } = useProgress();
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+interface ScopedWatchlistEnvelope {
+  scope: string;
+  data: WatchlistState;
+}
 
-  const [state, setState] = useState<WatchlistState>(() => {
-    try {
-      const saved = localStorage.getItem(WATCHLIST_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as WatchlistState;
-        if (parsed && Array.isArray(parsed.lists) && parsed.lists.length > 0) {
-          return parsed;
-        }
-      }
-    } catch (err) {
-      console.error('Failed to parse watchlists from localStorage', err);
-    }
-    return createDefaultWatchlistState();
+export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { uid, isAuthenticated, isAuthReady } = useAuth();
+  const { setShowAuthPrompt } = useProgress();
+
+  const activeScope = !isAuthReady ? 'pending' : getScopeKey(uid);
+  const activeUidForScope = isAuthReady && isAuthenticated && uid ? uid : null;
+
+  const [syncState, setSyncState] = useState<{ scope: string; status: SyncStatus }>({
+    scope: 'pending',
+    status: 'idle',
   });
 
-  const stateRef = useRef<WatchlistState>(state);
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
+  const syncStatus: SyncStatus =
+    activeScope === 'pending'
+      ? 'idle'
+      : !activeUidForScope
+        ? 'local_only'
+        : syncState.scope === activeScope
+          ? syncState.status
+          : 'syncing';
 
-  const lastSyncedUidRef = useRef<string | null>(null);
-  const lastLogoutNonceRef = useRef<number>(logoutNonce);
-
-  useEffect(() => {
-    if (logoutNonce !== lastLogoutNonceRef.current) {
-      lastLogoutNonceRef.current = logoutNonce;
-      lastSyncedUidRef.current = null;
-      const fresh = createDefaultWatchlistState();
-      stateRef.current = fresh;
-      setState(fresh);
-      setSyncStatus('local_only');
+  const [scopedEnvelope, setScopedEnvelope] = useState<ScopedWatchlistEnvelope>(() => {
+    if (!isAuthReady) {
+      return { scope: 'pending', data: createDefaultWatchlistState(null) };
     }
-  }, [logoutNonce]);
+    const cached = readScopedStorage<WatchlistState>(getWatchlistStorageKey(activeUidForScope), activeUidForScope);
+    return {
+      scope: activeScope,
+      data: cached && Array.isArray(cached.lists) && cached.lists.length > 0
+        ? cached
+        : createDefaultWatchlistState(activeUidForScope),
+    };
+  });
+
+  const currentWatchlistState: WatchlistState =
+    scopedEnvelope.scope === activeScope
+      ? scopedEnvelope.data
+      : (() => {
+          if (activeScope === 'pending') return createDefaultWatchlistState(null);
+          const cached = readScopedStorage<WatchlistState>(
+            getWatchlistStorageKey(activeUidForScope),
+            activeUidForScope
+          );
+          return cached && Array.isArray(cached.lists) && cached.lists.length > 0
+            ? cached
+            : createDefaultWatchlistState(activeUidForScope);
+        })();
+
+  const activeScopeRef = useRef<string>(activeScope);
+  const activeUidRef = useRef<string | null>(activeUidForScope);
+  const stateRef = useRef<WatchlistState>(currentWatchlistState);
 
   useEffect(() => {
+    activeScopeRef.current = activeScope;
+    activeUidRef.current = activeUidForScope;
+    stateRef.current = currentWatchlistState;
+  });
+
+  const syncSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (activeScope === 'pending' || !activeUidForScope) {
+      return;
+    }
+
+    const seq = ++syncSeqRef.current;
+    const scopeUid = activeUidForScope;
+    const scopeKey = activeScope;
+    const storageKey = getWatchlistStorageKey(scopeUid);
+    const rawCached = readScopedStorage<WatchlistState>(storageKey, scopeUid);
+    const cachedForScope =
+      rawCached && Array.isArray(rawCached.lists) && rawCached.lists.length > 0 ? rawCached : null;
+
     let cancelled = false;
 
-    async function handleSync() {
-      const currentUid = (user as { uid?: string } | null)?.uid;
-      if (!currentUid || !isAuthenticated) {
-        lastSyncedUidRef.current = null;
-        setSyncStatus('local_only');
-        return;
-      }
-
-      if (lastSyncedUidRef.current === currentUid) return;
-
-      setSyncStatus('syncing');
+    (async () => {
       try {
-        const cloud = await getWatchlistsFromCloud(currentUid);
-        if (cancelled) return;
-        const merged = mergeWatchlistState(stateRef.current, cloud);
+        const cloud = await getWatchlistsFromCloud(scopeUid);
+        if (cancelled || seq !== syncSeqRef.current || activeUidRef.current !== scopeUid) return;
+
+        const baseInitial = createDefaultWatchlistState(scopeUid);
+        const merged = mergeWatchlistState(cachedForScope, cloud, baseInitial);
+
         stateRef.current = merged;
-        setState(merged);
-        localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(merged));
-        await saveWatchlistsToCloud(currentUid, merged);
-        if (!cancelled) {
-          lastSyncedUidRef.current = currentUid;
-          setSyncStatus('synced');
+        setScopedEnvelope({ scope: scopeKey, data: merged });
+        writeScopedStorage(storageKey, scopeUid, merged);
+
+        if (!cloud || cachedForScope) {
+          await saveWatchlistsToCloud(scopeUid, merged);
+        }
+
+        if (!cancelled && seq === syncSeqRef.current && activeUidRef.current === scopeUid) {
+          setSyncState({ scope: scopeKey, status: 'synced' });
         }
       } catch (err) {
         console.error('Error syncing watchlists:', err);
-        if (!cancelled) {
-          setSyncStatus('error');
+        if (!cancelled && seq === syncSeqRef.current && activeUidRef.current === scopeUid) {
+          setSyncState({ scope: scopeKey, status: 'error' });
         }
       }
-    }
+    })();
 
-    handleSync();
     return () => {
       cancelled = true;
     };
-  }, [user, isAuthenticated]);
+  }, [activeScope, activeUidForScope]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(state));
-    } catch (err) {
-      console.error('Failed to persist watchlists locally:', err);
-    }
-  }, [state]);
-
-  const syncToCloud = useCallback(
-    async (updated: WatchlistState) => {
-      const currentUid = (user as { uid?: string } | null)?.uid;
-      if (isAuthenticated && currentUid) {
-        setSyncStatus('syncing');
-        const ok = await saveWatchlistsToCloud(currentUid, updated);
-        setSyncStatus(ok ? 'synced' : 'error');
-      } else {
-        setSyncStatus('local_only');
-      }
-    },
-    [user, isAuthenticated]
-  );
+    if (scopedEnvelope.scope === 'pending' || scopedEnvelope.scope !== activeScope) return;
+    writeScopedStorage(getWatchlistStorageKey(activeUidForScope), activeUidForScope, scopedEnvelope.data);
+  }, [scopedEnvelope, activeScope, activeUidForScope]);
 
   const commitState = useCallback(
     (updated: WatchlistState, promptAuthIfGuest = false) => {
-      stateRef.current = updated;
-      setState(updated);
-      void syncToCloud(updated);
-      if (promptAuthIfGuest && !isAuthenticated) {
-        setShowAuthPrompt(true);
+      const targetScope = activeScopeRef.current;
+      const targetUid = activeUidRef.current;
+      if (targetScope === 'pending') return;
+
+      const owned: WatchlistState = {
+        ...updated,
+        ownerUid: targetUid || 'guest',
+      };
+      stateRef.current = owned;
+      setScopedEnvelope({ scope: targetScope, data: owned });
+      writeScopedStorage(getWatchlistStorageKey(targetUid), targetUid, owned);
+
+      if (targetUid) {
+        setSyncState({ scope: targetScope, status: 'syncing' });
+        void saveWatchlistsToCloud(targetUid, owned).then(ok => {
+          if (activeUidRef.current === targetUid) {
+            setSyncState({ scope: targetScope, status: ok ? 'synced' : 'error' });
+          }
+        });
+      } else {
+        setSyncState({ scope: targetScope, status: 'local_only' });
+        if (promptAuthIfGuest) {
+          setShowAuthPrompt(true);
+        }
       }
     },
-    [syncToCloud, isAuthenticated, setShowAuthPrompt]
+    [setShowAuthPrompt]
   );
 
   const activeList = useMemo(
-    () => state.lists.find(l => l.id === state.activeListId) || state.lists[0],
-    [state.lists, state.activeListId]
+    () =>
+      currentWatchlistState.lists.find(l => l.id === currentWatchlistState.activeListId) ||
+      currentWatchlistState.lists[0],
+    [currentWatchlistState.lists, currentWatchlistState.activeListId]
   );
 
   const setActiveListId = useCallback(
@@ -222,7 +264,7 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (symbol: string, exchange?: ExchangeCode, listId?: string): boolean => {
       const sym = symbol.toUpperCase();
       const targetLists = listId
-        ? state.lists.filter(l => l.id === listId)
+        ? currentWatchlistState.lists.filter(l => l.id === listId)
         : [activeList];
       return targetLists.some(l =>
         l.items.some(
@@ -230,7 +272,7 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         )
       );
     },
-    [state.lists, activeList]
+    [currentWatchlistState.lists, activeList]
   );
 
   const addStockToWatchlist = useCallback(
@@ -322,8 +364,8 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const value: WatchlistContextType = {
-    state,
-    lists: state.lists,
+    state: currentWatchlistState,
+    lists: currentWatchlistState.lists,
     activeList,
     syncStatus,
     setActiveListId,

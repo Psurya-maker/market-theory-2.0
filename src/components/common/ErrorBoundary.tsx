@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <button
             type="button"
             onClick={this.handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-slate-700 dark:text-slate-200 font-mono font-semibold hover:border-emerald-500/50 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 font-mono font-semibold hover:border-emerald-500/50 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Retry Section</span>
@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return (
       <div className="max-w-2xl mx-auto px-4 py-16">
-        <div className="rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial p-8 text-center space-y-5">
+        <div className="rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial p-8 text-center space-y-5">
           <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center mx-auto">
             <AlertTriangle className="w-6 h-6" />
           </div>
@@ -92,7 +92,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </button>
             <a
               href="/"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider hover:border-emerald-500/40 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider hover:border-emerald-500/40 transition-colors"
             >
               <Home className="w-3.5 h-3.5" />
               <span>Return Home</span>

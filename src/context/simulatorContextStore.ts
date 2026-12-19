@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { FictionalCompany, SimulatorState } from '../types';
+import type { FictionalCompany, SimulatorState, SyncStatus } from '../types';
 
 export interface SimulatorHoldingView {
   symbol: string;
@@ -26,6 +26,7 @@ export interface SimulatorContextType {
   netReturn: number;
   netReturnPercent: number;
   allocationData: { name: string; value: number; color: string }[];
+  syncStatus: SyncStatus;
   buyShares: (symbol: string, sharesToBuy: number) => { success: boolean; message: string };
   sellShares: (symbol: string, sharesToSell: number) => { success: boolean; message: string };
   simulateMarketDay: () => void;

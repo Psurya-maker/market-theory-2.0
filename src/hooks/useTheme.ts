@@ -12,7 +12,7 @@ export function useTheme() {
     } catch {
       // ignore
     }
-    return 'dark'; // Default to deep navy dark theme
+    return 'light'; // Moneycontrol-inspired crisp white/light-grey terminal default
   });
 
   useEffect(() => {

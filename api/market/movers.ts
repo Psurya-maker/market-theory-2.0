@@ -6,9 +6,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   if (rejectNonGet(req, res)) return;
 
   const exchange = firstQueryParam(req, 'exchange') || 'NSE';
-  const limitRaw = Number(firstQueryParam(req, 'limit') || '10');
-  const limit = Number.isFinite(limitRaw) ? limitRaw : 10;
-
-  const result = await getMarketMovers(exchange, limit);
-  sendEnvelope(res, result, 180, 900);
+  const result = await getMarketMovers(exchange);
+  sendEnvelope(res, result, 300, 3600);
 }

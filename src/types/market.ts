@@ -1,22 +1,22 @@
 export type ExchangeCode = 'NSE' | 'BSE';
 
 export type DelayStatus =
-  | 'DELAYED_15M'
   | 'EOD'
-  | 'PREVIOUS_CLOSE'
+  | 'MONTHLY_EOD'
   | 'OFFICIAL_FILING'
-  | 'RSS_SYNDICATED'
   | 'UNAVAILABLE';
 
 export interface MarketProvenance {
   provider: string;
   exchange: ExchangeCode | 'NSE/BSE';
   asOf: string;
+  dataDate?: string;
   delayStatus: DelayStatus;
   delayLabel: string;
   isCached: boolean;
   isStale: boolean;
   sourceUrl?: string;
+  attributionNote?: string;
 }
 
 export interface ApiErrorInfo {
@@ -35,7 +35,6 @@ export interface ApiEnvelope<T> {
 export interface QuoteData {
   symbol: string;
   exchange: ExchangeCode;
-  yahooSymbol: string;
   name: string;
   sector?: string;
   currency: 'INR';
@@ -53,20 +52,99 @@ export interface QuoteData {
   marketState?: string;
 }
 
+export interface IndexValuationPoint {
+  month: string;
+  pe: number | null;
+  pb: number | null;
+  dividendYield: number | null;
+}
+
 export interface IndexSnapshot {
   id: string;
   symbol: string;
   exchange: ExchangeCode;
   name: string;
   category: 'benchmark' | 'sectoral' | 'broad';
+  sectorLabel?: string;
+  downstoxSlug?: string;
   value: number | null;
   previousClose: number | null;
   change: number | null;
   changePercent: number | null;
-  dayHigh: number | null;
-  dayLow: number | null;
-  sparkline: number[];
+  pe: number | null;
+  pb: number | null;
+  dividendYield: number | null;
+  peMedian10Y: number | null;
+  peMin10Y: number | null;
+  peMax10Y: number | null;
+  latestMonth: string | null;
+  dataAsOf: string | null;
+  seriesPreview: IndexValuationPoint[];
+  officialUrl: string;
   provenance: MarketProvenance;
+}
+
+export interface IndexValuationDetail {
+  snapshot: IndexSnapshot;
+  history: IndexValuationPoint[];
+}
+
+export interface MarketBreadthPoint {
+  date: string;
+  universe: number;
+  above50d: number | null;
+  above50dPct: number | null;
+  above200d: number | null;
+  above200dPct: number | null;
+  rose: number | null;
+  rosePct: number | null;
+  fell: number | null;
+  fellPct: number | null;
+  near52wHigh: number | null;
+  near52wHighPct: number | null;
+  near52wLow: number | null;
+  near52wLowPct: number | null;
+  sma50AboveSma200Pct: number | null;
+}
+
+export interface FiiDiiFlowPoint {
+  date: string;
+  fiiBuy: number | null;
+  fiiSell: number | null;
+  fiiNet: number | null;
+  diiBuy: number | null;
+  diiSell: number | null;
+  diiNet: number | null;
+  totalInstitutionalNet: number | null;
+}
+
+export interface MtfBrokerRate {
+  broker: string;
+  dailyPercent: number | null;
+  annualPercent: number | null;
+  tiers: string;
+  checkStatus: string;
+  lastConfirmed: string;
+  lastChanged: string;
+  sourceUrl: string;
+  eligibleStockCount: number | null;
+}
+
+export interface OfficialExchangeLink {
+  id: string;
+  title: string;
+  exchange: ExchangeCode | 'NSE/BSE' | 'SEBI' | 'RBI';
+  category:
+    | 'Quote & Price'
+    | 'Corporate Announcements'
+    | 'Financial Results'
+    | 'Board Meetings'
+    | 'Corporate Actions'
+    | 'Shareholding'
+    | 'Indices & Circulars'
+    | 'Regulatory Releases';
+  description: string;
+  url: string;
 }
 
 export type ChartRange = '1D' | '5D' | '1M' | '6M' | '1Y' | '5Y' | 'MAX';
@@ -117,9 +195,13 @@ export interface SectorPerformanceItem {
   exchange: ExchangeCode;
   sector: string;
   indexName: string;
-  value: number | null;
-  change: number | null;
-  changePercent: number | null;
+  downstoxSlug?: string;
+  pe: number | null;
+  pb: number | null;
+  dividendYield: number | null;
+  peMedian10Y: number | null;
+  latestMonth: string | null;
+  officialUrl: string;
   provenance: MarketProvenance;
 }
 
@@ -212,6 +294,7 @@ export interface SearchEquityResult {
   exchange: ExchangeCode;
   exchanges: ExchangeCode[];
   sector: string;
+  bseCode?: string;
   isin?: string;
   type: 'EQUITY' | 'INDEX';
 }
@@ -224,10 +307,21 @@ export interface MarketOverviewPayload {
     note: string;
   };
   indices: IndexSnapshot[];
-  topGainers: MoverItem[];
-  topLosers: MoverItem[];
+  latestBreadth: MarketBreadthPoint | null;
+  breadthHistory: MarketBreadthPoint[];
+  breadthProvenance: MarketProvenance;
+  latestFiiDii: FiiDiiFlowPoint | null;
+  fiiDiiHistory: FiiDiiFlowPoint[];
+  fiiDiiProvenance: MarketProvenance;
   sectors: SectorPerformanceItem[];
-  recentAnnouncements: CorporateAnnouncement[];
+  mtfRates: MtfBrokerRate[];
+  mtfProvenance: MarketProvenance;
+  officialPortals: OfficialExchangeLink[];
+  complianceBanner: {
+    title: string;
+    summary: string;
+    disabledProviders: string[];
+  };
 }
 
 export interface WatchlistItem {
@@ -247,6 +341,7 @@ export interface Watchlist {
 }
 
 export interface WatchlistState {
+  ownerUid?: string;
   lists: Watchlist[];
   activeListId: string;
   updatedAt: string;

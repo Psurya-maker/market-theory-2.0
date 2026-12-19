@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RatioCalculators } from '../components/fundamental/RatioCalculators';
 import { FinancialStatementsViewer } from '../components/fundamental/FinancialStatementsViewer';
 import { FUNDAMENTAL_TOPICS } from '../data/fundamentalData';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
+import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
+import { buildTopicTutorContext } from '../lib/tutorScope';
 import { PieChart, ArrowRight } from 'lucide-react';
 import type { ExchangeCode } from '../types/market';
 
@@ -16,20 +18,52 @@ export const FundamentalAnalysisPage: React.FC = () => {
   const rawEps = Number(searchParams.get('eps'));
   const initialPrice = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : undefined;
   const initialEps = Number.isFinite(rawEps) && rawEps > 0 ? rawEps : undefined;
+
+  const tutorContext = useMemo(
+    () =>
+      buildTopicTutorContext({
+        topicKey: 'fundamental-analysis-lab',
+        title: 'Fundamental Analysis & Valuation Ratios',
+        subtitle:
+          'Learn business valuation using P/E, EPS, ROE, P/B, Debt-to-Equity, Market Cap, DCF models, Income Statement, Balance Sheet, and Cash Flow analysis.',
+        relatedLessonIds: [
+          'fundamental-analysis-overview',
+          'reading-financial-statements',
+        ],
+        glossaryKeywords: ['P/E Ratio', 'EPS', 'ROE', 'Balance Sheet', 'Dividend', 'Market Capitalization', 'Cash Flow'],
+        suggestedQuestions: [
+          'What is the P/E ratio formula and is a higher P/E always good?',
+          'Explain ROE (Return on Equity) step by step with an Indian example.',
+          'What is the difference between Income Statement, Balance Sheet, and Cash Flow?',
+          'Give me a beginner practice calculation for EPS and Market Cap.',
+        ],
+      }),
+    []
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
       {/* Header */}
-      <div className="space-y-3 max-w-3xl pb-2 border-b border-[#E8E2D5] dark:border-dark-border/80">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-400 text-xs font-mono font-bold uppercase tracking-wider">
-          <PieChart className="w-3.5 h-3.5" />
-          BUSINESS VALUATION & FINANCIAL FORENSICS
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/80">
+        <div className="space-y-3 max-w-3xl">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-400 text-xs font-mono font-bold uppercase tracking-wider">
+            <PieChart className="w-3.5 h-3.5" />
+            BUSINESS VALUATION & FINANCIAL FORENSICS
+          </div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
+            Fundamental Analysis
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
+            Evaluate public companies as long-term business owners. Understand economic moats, dissect financial statements, calculate valuation multiples, and determine corporate solvency.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
-          Fundamental Analysis
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-          Evaluate public companies as long-term business owners. Understand economic moats, dissect financial statements, calculate valuation multiples, and determine corporate solvency.
-        </p>
+
+        <AiTutorTriggerButton
+          context={tutorContext}
+          label="Ask AI Tutor"
+          variant="primary"
+          className="self-start lg:self-end shrink-0"
+        />
       </div>
 
       {/* Mandatory Safety Notice */}

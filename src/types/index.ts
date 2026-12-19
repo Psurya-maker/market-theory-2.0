@@ -107,7 +107,10 @@ export interface FictionalCompany {
   name: string;
   sector: string;
   currentPrice: number;
+  previousClose?: number;
+  dayChange?: number;
   dayChangePercent: number;
+  lastTickDirection?: 'up' | 'down' | 'flat';
   marketCap: string;
   peRatio: number;
   dividendYield: number;
@@ -142,6 +145,7 @@ export interface SimulatorTransaction {
 }
 
 export interface SimulatorState {
+  ownerUid?: string;
   cashBalance: number;
   startingBalance: number;
   holdings: Record<string, SimulatorHolding>;
@@ -181,6 +185,7 @@ export interface Bookmark {
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'local_only' | 'error';
 
 export interface UserProgress {
+  ownerUid?: string;
   completedLessons: string[];
   currentLesson: string;
   lastVisitedLesson: string;

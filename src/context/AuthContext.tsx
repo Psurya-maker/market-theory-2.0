@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -16,6 +16,7 @@ import {
   getUserProfileFromCloud,
   deleteUserDataFromCloud
 } from '../lib/syncService';
+import { clearUserCachedData, purgeLegacySharedStorageKeys } from '../lib/userStorage';
 import { UserProfile } from '../types';
 import { AuthContext } from './authContextStore';
 
@@ -24,6 +25,7 @@ const LOCAL_AUTH_STORAGE_KEY = 'market_theory_local_auth_user_v1';
 const LOCAL_USERS_DB_KEY = 'market_theory_local_users_db_v1';
 
 function readInitialLocalSession(): UserProfile | null {
+  purgeLegacySharedStorageKeys();
   if (isFirebaseConfigured && auth) return null;
   try {
     const savedSession = localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
@@ -44,11 +46,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authError, setAuthError] = useState<string | null>(null);
   const [logoutNonce, setLogoutNonce] = useState<number>(0);
 
+  // Prevents older async auth callbacks from overwriting newer user sessions
+  const authSeqRef = useRef<number>(0);
+  const manualAuthInFlightRef = useRef<boolean>(false);
+
   const clearAuthError = () => setAuthError(null);
 
-  // Map Firebase error codes to polished, friendly messages
-  const formatAuthError = (err: any): string => {
-    const code = err?.code || '';
+  const formatAuthError = (err: unknown): string => {
+    const code = (err as { code?: string })?.code || '';
     switch (code) {
       case 'auth/invalid-email':
         return 'Please provide a valid email address.';
@@ -69,37 +74,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       case 'auth/too-many-requests':
         return 'Access temporarily blocked due to many failed attempts. Try again in a few minutes.';
       default:
-        return err?.message || 'An unexpected authentication error occurred.';
+        return (err as { message?: string })?.message || 'An unexpected authentication error occurred.';
     }
   };
 
   useEffect(() => {
+    purgeLegacySharedStorageKeys();
     if (!isFirebaseConfigured || !auth) return;
 
-    // Live Firebase Auth listener
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      const seq = ++authSeqRef.current;
+
       if (firebaseUser) {
-        setUser(firebaseUser);
+        // Wait briefly if explicit signIn/signUp is saving custom displayName/profile
+        if (manualAuthInFlightRef.current) {
+          setUser(firebaseUser);
+          return;
+        }
+
         const cloudProfile = await getUserProfileFromCloud(firebaseUser.uid);
+        if (seq !== authSeqRef.current) return;
+
         if (cloudProfile) {
+          setUser(firebaseUser);
           setUserProfile(cloudProfile);
         } else {
           const newProfile: UserProfile = {
             uid: firebaseUser.uid,
-            displayName: firebaseUser.displayName || 'Market Learner',
+            displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Market Learner',
             email: firebaseUser.email || '',
             photoURL: firebaseUser.photoURL || null,
             createdAt: new Date().toISOString(),
             lastLoginAt: new Date().toISOString()
           };
-          setUserProfile(newProfile);
           await saveUserProfileToCloud(newProfile, { preserveExistingCreatedAt: true });
+          if (seq !== authSeqRef.current) return;
+          setUser(firebaseUser);
+          setUserProfile(newProfile);
         }
       } else {
         setUser(null);
         setUserProfile(null);
       }
-      setLoading(false);
+
+      if (seq === authSeqRef.current) {
+        setLoading(false);
+      }
     });
 
     return () => unsubscribe();
@@ -109,11 +129,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithEmail = async (email: string, pass: string): Promise<void> => {
     setAuthError(null);
     setLoading(true);
+    const seq = ++authSeqRef.current;
 
     if (isFirebaseConfigured && auth) {
+      manualAuthInFlightRef.current = true;
       try {
         const cred = await signInWithEmailAndPassword(auth, email, pass);
-        setUser(cred.user);
         const existingCloud = await getUserProfileFromCloud(cred.user.uid);
         const profile: UserProfile = {
           uid: cred.user.uid,
@@ -124,19 +145,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           lastLoginAt: new Date().toISOString()
         };
         await saveUserProfileToCloud(profile, { preserveExistingCreatedAt: true });
-        setUserProfile(profile);
-      } catch (err: any) {
+        if (seq <= authSeqRef.current) {
+          setUser(cred.user);
+          setUserProfile(profile);
+        }
+      } catch (err: unknown) {
         const friendly = formatAuthError(err);
         setAuthError(friendly);
         setLoading(false);
         throw new Error(friendly);
+      } finally {
+        manualAuthInFlightRef.current = false;
       }
     } else {
-      // Local simulated auth
       try {
         const usersDbStr = localStorage.getItem(LOCAL_USERS_DB_KEY) || '[]';
-        const usersDb = JSON.parse(usersDbStr);
-        const existing = usersDb.find((u: any) => u.email.toLowerCase() === email.toLowerCase());
+        const usersDb = JSON.parse(usersDbStr) as Array<{
+          uid: string;
+          displayName: string;
+          email: string;
+          password: string;
+          createdAt: string;
+        }>;
+        const existing = usersDb.find(u => u.email.toLowerCase() === email.toLowerCase());
 
         if (!existing || existing.password !== pass) {
           const msg = 'Invalid email or password. Please verify your credentials.';
@@ -157,8 +188,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(profile));
         setUser(profile);
         setUserProfile(profile);
-      } catch (err: any) {
-        setAuthError(err.message);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Sign-in failed.';
+        setAuthError(msg);
         setLoading(false);
         throw err;
       }
@@ -170,11 +202,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signUpWithEmail = async (name: string, email: string, pass: string): Promise<void> => {
     setAuthError(null);
     setLoading(true);
+    const seq = ++authSeqRef.current;
 
     if (isFirebaseConfigured && auth) {
+      manualAuthInFlightRef.current = true;
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
-        setUser(cred.user);
         if (name && cred.user) {
           await updateProfile(cred.user, { displayName: name });
         }
@@ -187,19 +220,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           lastLoginAt: new Date().toISOString()
         };
         await saveUserProfileToCloud(profile);
-        setUserProfile(profile);
-      } catch (err: any) {
+        if (seq <= authSeqRef.current) {
+          setUser(cred.user);
+          setUserProfile(profile);
+        }
+      } catch (err: unknown) {
         const friendly = formatAuthError(err);
         setAuthError(friendly);
         setLoading(false);
         throw new Error(friendly);
+      } finally {
+        manualAuthInFlightRef.current = false;
       }
     } else {
-      // Local simulated signup
       try {
         const usersDbStr = localStorage.getItem(LOCAL_USERS_DB_KEY) || '[]';
-        const usersDb = JSON.parse(usersDbStr);
-        const existing = usersDb.find((u: any) => u.email.toLowerCase() === email.toLowerCase());
+        const usersDb = JSON.parse(usersDbStr) as Array<{
+          uid: string;
+          displayName: string;
+          email: string;
+          password: string;
+          createdAt: string;
+        }>;
+        const existing = usersDb.find(u => u.email.toLowerCase() === email.toLowerCase());
 
         if (existing) {
           const msg = 'An account with this email already exists. Try signing in instead.';
@@ -208,7 +251,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error(msg);
         }
 
-        const newUid = `local_user_${Date.now()}`;
+        const newUid = `local_user_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const newRecord = {
           uid: newUid,
           displayName: name || email.split('@')[0],
@@ -232,8 +275,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(profile));
         setUser(profile);
         setUserProfile(profile);
-      } catch (err: any) {
-        setAuthError(err.message);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Sign-up failed.';
+        setAuthError(msg);
         setLoading(false);
         throw err;
       }
@@ -245,11 +289,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithGoogle = async (): Promise<void> => {
     setAuthError(null);
     setLoading(true);
+    const seq = ++authSeqRef.current;
 
     if (isFirebaseConfigured && auth && googleProvider) {
+      manualAuthInFlightRef.current = true;
       try {
         const res = await signInWithPopup(auth, googleProvider);
-        setUser(res.user);
         const existingCloud = await getUserProfileFromCloud(res.user.uid);
         const profile: UserProfile = {
           uid: res.user.uid,
@@ -260,17 +305,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           lastLoginAt: new Date().toISOString()
         };
         await saveUserProfileToCloud(profile, { preserveExistingCreatedAt: true });
-        setUserProfile(profile);
-      } catch (err: any) {
+        if (seq <= authSeqRef.current) {
+          setUser(res.user);
+          setUserProfile(profile);
+        }
+      } catch (err: unknown) {
         const friendly = formatAuthError(err);
         setAuthError(friendly);
         setLoading(false);
         throw new Error(friendly);
+      } finally {
+        manualAuthInFlightRef.current = false;
       }
     } else {
-      // Local fallback Google simulation for offline dev/preview
       const simulatedProfile: UserProfile = {
-        uid: `google_user_${Date.now()}`,
+        uid: 'local_google_demo_user',
         displayName: 'Google Demo Learner',
         email: 'learner.google@example.com',
         photoURL: null,
@@ -286,15 +335,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // 4. Sign Out
   const signOutUser = async (): Promise<void> => {
+    const signingOutUid = userProfile?.uid || (user as { uid?: string } | null)?.uid || null;
+    authSeqRef.current += 1;
     setLoading(true);
+
     if (isFirebaseConfigured && auth) {
       await signOut(auth);
+      // In live Firebase mode, Firestore holds authoritative data; remove local cache of signed-out UID
+      clearUserCachedData(signingOutUid);
     }
+
     localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
-    localStorage.removeItem('market_theory_user_progress_v2');
-    localStorage.removeItem('market_theory_simulator_state_v2');
-    localStorage.removeItem('market_theory_sim_quotes');
-    localStorage.removeItem('market_theory_watchlists_v1');
+    purgeLegacySharedStorageKeys();
     setUser(null);
     setUserProfile(null);
     setLogoutNonce(n => n + 1);
@@ -307,13 +359,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isFirebaseConfigured && auth) {
       try {
         await sendPasswordResetEmail(auth, email);
-      } catch (err: any) {
+      } catch (err: unknown) {
         const friendly = formatAuthError(err);
         setAuthError(friendly);
         throw new Error(friendly);
       }
     } else {
-      // Local fallback
       console.log(`Password reset simulated for email: ${email}`);
     }
   };
@@ -337,22 +388,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // 7. Delete Account
   const deleteAccount = async (): Promise<void> => {
-    const currentUid = userProfile?.uid || (user as any)?.uid;
+    const currentUid = userProfile?.uid || (user as { uid?: string } | null)?.uid || null;
     if (currentUid && isFirebaseConfigured) {
       await deleteUserDataFromCloud(currentUid);
       if (auth && auth.currentUser) {
         await deleteUser(auth.currentUser);
       }
     }
+    clearUserCachedData(currentUid);
     await signOutUser();
   };
+
+  const resolvedUid = userProfile?.uid || (user as { uid?: string } | null)?.uid || null;
 
   return (
     <AuthContext.Provider
       value={{
         user,
         userProfile,
-        isAuthenticated: Boolean(user),
+        uid: resolvedUid,
+        isAuthenticated: Boolean(resolvedUid),
+        isAuthReady: !loading,
         loading,
         authError,
         clearAuthError,

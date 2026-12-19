@@ -13,9 +13,9 @@ export const IndicesPage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'benchmark' | 'broad' | 'sectoral'>('all');
 
   const { data, provenance, loading, error, refetch } = useMarketData(fetchAllIndices, {
-    cacheKey: 'market:indices:all',
-    freshSeconds: 120,
-    staleSeconds: 3600,
+    cacheKey: 'downstox:indices:all:v2',
+    freshSeconds: 1800,
+    staleSeconds: 86400,
   });
 
   const filtered = useMemo(() => {
@@ -32,7 +32,7 @@ export const IndicesPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border">
         <div className="space-y-2">
           <Link
             to="/markets"
@@ -44,11 +44,11 @@ export const IndicesPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <h1 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white">
-              NSE & BSE Indices Directory
+              NSE &amp; BSE Indices Valuation Directory
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans">
-            Benchmark, broad-market, and sectoral Indian market indices across NSE and BSE with source timestamps and delay labels.
+            Monthly settled P/E, P/B, dividend yield, and 10-year medians across covered NSE benchmarks via Downstox CSV archives, plus official BSE portal links.
           </p>
         </div>
 
@@ -65,7 +65,7 @@ export const IndicesPage: React.FC = () => {
       {provenance && <QuoteAttributionBadge provenance={provenance} />}
 
       {/* Filter Bar */}
-      <div className="p-3.5 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+      <div className="p-3.5 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
         <div className="flex items-center gap-1.5">
           <span className="text-slate-400 mr-1">Exchange:</span>
           {(['ALL', 'NSE', 'BSE'] as const).map(ex => (
@@ -105,13 +105,15 @@ export const IndicesPage: React.FC = () => {
 
       {error && !data ? (
         <MarketDataErrorState
-          title="Indices Unavailable"
+          title="Unable to Load Indices Directory"
           message={error}
           provenance={provenance}
           onRetry={() => void refetch()}
+          officialUrl="https://downstox.com/nifty-pe"
+          officialLabel="View Index PE Hub on Downstox"
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map(idx => (
             <IndexSnapshotCard key={idx.id} index={idx} />
           ))}

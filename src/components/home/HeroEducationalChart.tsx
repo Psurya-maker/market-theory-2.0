@@ -31,18 +31,18 @@ export const HeroEducationalChart: React.FC = () => {
   const [showSupportZone, setShowSupportZone] = useState(true);
 
   return (
-    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial p-4 md:p-6 transition-all">
+    <div className="w-full rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial p-4 md:p-6 transition-all">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#E8E2D5] dark:border-dark-border/60">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-dark-border/60">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
             <span className="font-mono font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">
-              SAMPLE INDEX OHLC
+              ILLUSTRATIVE STUDY CHART (SAMPLE DATA)
             </span>
           </div>
           <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-            +1.46% (SESSION)
+            +1.46% (EXAMPLE)
           </span>
         </div>
 
@@ -164,12 +164,12 @@ export const HeroEducationalChart: React.FC = () => {
       </div>
 
       {/* Educational Annotation Footer */}
-      <div className="mt-3 pt-3 border-t border-[#E8E2D5] dark:border-dark-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+      <div className="mt-3 pt-3 border-t border-slate-200 dark:border-dark-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
           <span className="w-2 h-2 rounded-full bg-gold-500"></span>
           <span>Sample breakout confirmed at 13:15 above prior consolidation.</span>
         </div>
-        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-paper-100 dark:bg-dark-surface px-2 py-0.5 rounded border border-[#E8E2D5] dark:border-dark-border">
+        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-paper-100 dark:bg-dark-surface px-2 py-0.5 rounded border border-slate-200 dark:border-dark-border">
           ILLUSTRATIVE SAMPLE DATA — NOT LIVE MARKET DATA
         </div>
       </div>

@@ -16,12 +16,19 @@ export function formatIndexPoints(value: number | null | undefined, decimals = 2
   });
 }
 
+export function formatMultiple(value: number | null | undefined, suffix = 'x'): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return `${value.toFixed(2)}${suffix}`;
+}
+
 export function formatCrores(valueInCr: number | null | undefined): string {
   if (typeof valueInCr !== 'number' || !Number.isFinite(valueInCr)) return '—';
   if (Math.abs(valueInCr) >= 100000) {
-    return `₹${(valueInCr / 100000).toFixed(2)} L Cr`;
+    const sign = valueInCr < 0 ? '-' : '';
+    return `${sign}₹${(Math.abs(valueInCr) / 100000).toFixed(2)} L Cr`;
   }
-  return `₹${valueInCr.toLocaleString('en-IN', { maximumFractionDigits: 2 })} Cr`;
+  const sign = valueInCr < 0 ? '-' : '';
+  return `${sign}₹${Math.abs(valueInCr).toLocaleString('en-IN', { maximumFractionDigits: 2 })} Cr`;
 }
 
 export function formatVolumeCompact(volume: number | null | undefined): string {
@@ -65,30 +72,20 @@ export function getDelayStatusMeta(status: DelayStatus): {
   toneClass: string;
 } {
   switch (status) {
-    case 'DELAYED_15M':
-      return {
-        badgeText: 'DELAYED ~15M',
-        toneClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
-      };
     case 'EOD':
       return {
-        badgeText: 'END-OF-DAY',
+        badgeText: 'EOD CSV ARCHIVE',
         toneClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30',
       };
-    case 'PREVIOUS_CLOSE':
+    case 'MONTHLY_EOD':
       return {
-        badgeText: 'PREV CLOSE',
-        toneClass: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30',
+        badgeText: 'MONTHLY EOD CSV',
+        toneClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
       };
     case 'OFFICIAL_FILING':
       return {
-        badgeText: 'OFFICIAL FILING',
+        badgeText: 'OFFICIAL EXCHANGE PORTAL',
         toneClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-      };
-    case 'RSS_SYNDICATED':
-      return {
-        badgeText: 'RSS ATTRIBUTION',
-        toneClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30',
       };
     case 'UNAVAILABLE':
       return {

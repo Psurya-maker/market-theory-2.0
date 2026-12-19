@@ -48,7 +48,7 @@ export const WatchlistToggleButton: React.FC<WatchlistToggleButtonProps> = ({
         } ${
           watchedInActive
             ? 'bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-700'
-            : 'bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card text-slate-800 dark:text-slate-200 border-[#E8E2D5] dark:border-dark-border'
+            : 'bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card text-slate-800 dark:text-slate-200 border-slate-200 dark:border-dark-border'
         }`}
         title={watchedInActive ? `Remove from ${activeList.name}` : `Add to ${activeList.name}`}
       >
@@ -67,7 +67,7 @@ export const WatchlistToggleButton: React.FC<WatchlistToggleButtonProps> = ({
           className={`px-2 py-2 rounded-r-lg border-y border-r text-xs transition-colors ${
             watchedInActive
               ? 'bg-emerald-800 hover:bg-emerald-900 text-white border-emerald-700'
-              : 'bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card text-slate-700 dark:text-slate-300 border-[#E8E2D5] dark:border-dark-border'
+              : 'bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card text-slate-700 dark:text-slate-300 border-slate-200 dark:border-dark-border'
           }`}
           aria-label="Choose watchlist"
           title="Add to specific watchlist"
@@ -77,7 +77,7 @@ export const WatchlistToggleButton: React.FC<WatchlistToggleButtonProps> = ({
       )}
 
       {menuOpen && !compact && (
-        <div className="absolute right-0 top-full mt-1.5 w-64 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial-lg p-2 z-40 text-xs font-mono space-y-2">
+        <div className="absolute right-0 top-full mt-1.5 w-64 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial-lg p-2 z-40 text-xs font-mono space-y-2">
           <div className="px-2 py-1 text-[10px] uppercase font-bold text-slate-400">
             Select Watchlist
           </div>
@@ -107,13 +107,13 @@ export const WatchlistToggleButton: React.FC<WatchlistToggleButtonProps> = ({
             })}
           </div>
 
-          <form onSubmit={handleCreateAndAdd} className="pt-2 border-t border-[#E8E2D5] dark:border-dark-border flex gap-1.5">
+          <form onSubmit={handleCreateAndAdd} className="pt-2 border-t border-slate-200 dark:border-dark-border flex gap-1.5">
             <input
               type="text"
               value={newListName}
               onChange={e => setNewListName(e.target.value)}
               placeholder="New watchlist..."
-              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-[11px] text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-[11px] text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
             />
             <button
               type="submit"

@@ -24,8 +24,8 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
 }) => {
   if (holdings.length === 0) {
     return (
-      <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-8 text-center space-y-3 shadow-editorial">
-        <div className="w-12 h-12 rounded-lg bg-paper-100 dark:bg-dark-surface mx-auto flex items-center justify-center text-slate-400 font-mono text-lg font-bold border border-[#E8E2D5] dark:border-dark-border">
+      <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-8 text-center space-y-3 shadow-editorial">
+        <div className="w-12 h-12 rounded-lg bg-paper-100 dark:bg-dark-surface mx-auto flex items-center justify-center text-slate-400 font-mono text-lg font-bold border border-slate-200 dark:border-dark-border">
           0
         </div>
         <h4 className="font-serif font-bold text-slate-900 dark:text-white">
@@ -39,8 +39,8 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
   }
 
   return (
-    <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border overflow-hidden shadow-editorial">
-      <div className="px-6 py-4 border-b border-[#E8E2D5] dark:border-dark-border flex items-center justify-between">
+    <div className="w-full rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shadow-editorial">
+      <div className="px-6 py-4 border-b border-slate-200 dark:border-dark-border flex items-center justify-between">
         <div>
           <h4 className="font-serif font-bold text-base text-slate-900 dark:text-white">
             Simulated Holdings ({holdings.length})
@@ -53,7 +53,7 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs font-mono">
-          <thead className="bg-paper-50 dark:bg-dark-surface border-b border-[#E8E2D5] dark:border-dark-border text-slate-500 dark:text-slate-400">
+          <thead className="bg-paper-50 dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-400">
             <tr>
               <th className="py-3 px-4 font-semibold">Instrument</th>
               <th className="py-3 px-4 font-semibold text-right">Shares</th>
@@ -85,7 +85,7 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
                   <td className="py-3 px-4 text-right font-bold text-slate-900 dark:text-white">
                     ₹{h.currentValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                   </td>
-                  <td className={`py-3 px-4 text-right font-bold ${isProfit ? 'text-emerald-500' : 'text-rose-500'}`}>
+                  <td className={`py-3 px-4 text-right font-bold tabular-nums ${isProfit ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                     <div>{isProfit ? '+' : ''}₹{h.unrealizedPnL.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
                     <div className="text-[10px]">{isProfit ? '+' : ''}{h.unrealizedPnLPercent.toFixed(2)}%</div>
                   </td>
@@ -93,13 +93,13 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
                     <div className="flex items-center justify-center gap-1.5">
                       <button
                         onClick={() => onOpenTradeModal(h.symbol, 'BUY')}
-                        className="px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/30 transition-colors"
+                        className="px-2.5 py-1 rounded bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-600/30 transition-colors"
                       >
                         Buy +
                       </button>
                       <button
                         onClick={() => onOpenTradeModal(h.symbol, 'SELL')}
-                        className="px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold border border-rose-500/30 transition-colors"
+                        className="px-2.5 py-1 rounded bg-red-600/10 hover:bg-red-600/20 text-red-600 dark:text-red-400 font-bold border border-red-600/30 transition-colors"
                       >
                         Sell -
                       </button>

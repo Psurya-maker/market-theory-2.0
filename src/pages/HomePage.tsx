@@ -82,10 +82,10 @@ export const HomePage: React.FC = () => {
   return (
     <div className="space-y-16 md:space-y-24 pb-20">
       {/* 1. TYPOGRAPHIC EDITORIAL HERO */}
-      <section className="relative pt-8 md:pt-14 pb-8 border-b border-[#E8E2D5] dark:border-dark-border">
+      <section className="relative pt-8 md:pt-14 pb-8 border-b border-slate-200 dark:border-dark-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Editorial Masthead Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-8 border-b border-[#E8E2D5] dark:border-dark-border/80 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-8 border-b border-slate-200 dark:border-dark-border/80 text-[11px] font-mono text-slate-500 dark:text-slate-400">
             <div className="flex items-center gap-3">
               <span className="font-bold text-slate-800 dark:text-slate-200 uppercase tracking-widest">
                 MARKET THEORY CURRICULUM
@@ -107,7 +107,7 @@ export const HomePage: React.FC = () => {
             {/* Left Typographic Statement */}
             <div className="lg:col-span-7 space-y-6 text-left">
               {/* Eyebrow */}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-paper-100 dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-slate-700 dark:text-slate-300 text-xs font-mono">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-paper-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300 text-xs font-mono">
                 <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                 <span className="uppercase tracking-wider font-semibold">
                   Disciplined Financial Theory
@@ -139,7 +139,7 @@ export const HomePage: React.FC = () => {
 
                 <Link
                   to="/markets"
-                  className="px-6 py-3.5 rounded-lg bg-white dark:bg-dark-card hover:bg-paper-100 dark:hover:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-2"
+                  className="px-6 py-3.5 rounded-lg bg-white dark:bg-dark-card hover:bg-paper-100 dark:hover:bg-dark-surface border border-slate-200 dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-2"
                 >
                   <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>NSE/BSE Markets</span>
@@ -147,7 +147,7 @@ export const HomePage: React.FC = () => {
 
                 <Link
                   to="/simulator"
-                  className="px-5 py-3.5 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card border border-[#E8E2D5] dark:border-dark-border text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-2"
+                  className="px-5 py-3.5 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-paper-200 dark:hover:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-2"
                 >
                   <Terminal className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Paper Simulator</span>
@@ -155,7 +155,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               {/* Editorial Pedagogy Badges */}
-              <div className="pt-4 flex flex-wrap items-center gap-4 text-xs font-mono text-slate-500 dark:text-slate-400 border-t border-[#E8E2D5] dark:border-dark-border/60">
+              <div className="pt-4 flex flex-wrap items-center gap-4 text-xs font-mono text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-dark-border/60">
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   100% Free & Open Access
@@ -186,8 +186,8 @@ export const HomePage: React.FC = () => {
 
       {/* 2B. NSE & BSE MARKET TERMINAL PORTAL (MARKET THEORY 2.0) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-6 md:p-8 shadow-editorial space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border/80">
+        <div className="rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-6 md:p-8 shadow-editorial space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/80">
             <div className="space-y-1.5 max-w-2xl">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-emerald-700 dark:text-emerald-400 font-bold">
                 <Activity className="w-4 h-4" />
@@ -197,7 +197,7 @@ export const HomePage: React.FC = () => {
                 Indian Equity Analysis Portal
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans">
-                Explore NSE &amp; BSE benchmarks, stock pages with historical OHLCV charts &amp; client-computed technical indicators, corporate filings, financials, and synced watchlists — always displaying free-source attribution and delay status.
+                Explore NSE &amp; BSE market breadth, institutional FII/DII flows, multi-decade index valuation ratios (Downstox open CSVs with attribution), official exchange filings portals, and synced watchlists.
               </p>
             </div>
 
@@ -211,7 +211,7 @@ export const HomePage: React.FC = () => {
               </Link>
               <Link
                 to="/watchlists"
-                className="px-4 py-2.5 rounded-lg bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider inline-flex items-center gap-1.5 hover:border-emerald-600/40"
+                className="px-4 py-2.5 rounded-lg bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider inline-flex items-center gap-1.5 hover:border-emerald-600/40"
               >
                 <Bookmark className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Watchlists</span>
@@ -222,65 +222,65 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-xs">
             <Link
               to="/markets/indices"
-              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
+              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
             >
               <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 font-bold">
                 <span>NSE &amp; BSE INDICES</span>
                 <Activity className="w-4 h-4" />
               </div>
               <div className="font-serif font-bold text-sm text-slate-900 dark:text-white">
-                Nifty 50, Sensex &amp; Sectorals
+                Index P/E, P/B &amp; Yield
               </div>
               <div className="text-[11px] font-sans text-slate-500">
-                Delayed/EOD benchmark &amp; sectoral index snapshots
+                Historical index valuations via Downstox CSV + BSE portals
               </div>
             </Link>
 
             <Link
               to="/markets/movers"
-              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
+              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
             >
               <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 font-bold">
-                <span>MOVERS &amp; SECTORS</span>
+                <span>BREADTH &amp; FII/DII</span>
                 <TrendingUp className="w-4 h-4" />
               </div>
               <div className="font-serif font-bold text-sm text-slate-900 dark:text-white">
-                Gainers, Losers &amp; Heat Bars
+                Flows &amp; Sector Multiples
               </div>
               <div className="text-[11px] font-sans text-slate-500">
-                Switch NSE and BSE movers plus ranked sector performance
+                Daily EOD market internals, institutional flows &amp; exchange links
               </div>
             </Link>
 
             <Link
               to="/markets/news"
-              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
+              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
             >
               <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 font-bold">
-                <span>FILINGS &amp; NEWS</span>
+                <span>EXCHANGE FILINGS</span>
                 <Newspaper className="w-4 h-4" />
               </div>
               <div className="font-serif font-bold text-sm text-slate-900 dark:text-white">
-                Exchange RSS &amp; Headlines
+                Official NSE, BSE &amp; SEBI Links
               </div>
               <div className="text-[11px] font-sans text-slate-500">
-                Official NSE/BSE announcements &amp; attributed India news
+                Direct zero-scraping portals for announcements &amp; financial results
               </div>
             </Link>
 
             <Link
-              to="/stocks/NSE/RELIANCE"
-              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
+              to="/stocks/NSE/NIFTY50"
+              className="p-4 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 transition-colors space-y-1.5"
             >
               <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 font-bold">
-                <span>STOCK DOSSIERS</span>
+                <span>RESEARCH DOSSIERS</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
               <div className="font-serif font-bold text-sm text-slate-900 dark:text-white">
-                Charts, Ratios &amp; Statements
+                Valuation Charts &amp; Ratio Lab
               </div>
               <div className="text-[11px] font-sans text-slate-500">
-                Try RELIANCE, TCS, HDFCBANK or press ⌘K to search
+                Explore NIFTY 50, RELIANCE, TCS or press ⌘K to search
               </div>
             </Link>
           </div>
@@ -289,7 +289,7 @@ export const HomePage: React.FC = () => {
 
       {/* 3. THE MARKET JOURNEY (PRIMARY LEARNING PATH) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border/80">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/80">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Compass className="w-4 h-4 text-gold-500" />
@@ -319,11 +319,11 @@ export const HomePage: React.FC = () => {
           {marketJourney.map((step) => (
             <div
               key={step.level}
-              className="p-5 md:p-6 rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 dark:hover:border-emerald-500/40 shadow-editorial transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-6 group"
+              className="p-5 md:p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 dark:hover:border-emerald-500/40 shadow-editorial transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-6 group"
             >
               {/* Level indicator + Info */}
               <div className="flex items-start gap-4 lg:max-w-3xl">
-                <div className="w-10 h-10 rounded-xl bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-slate-900 dark:text-white font-mono font-black text-sm flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-slate-900 dark:text-white font-mono font-black text-sm flex items-center justify-center shrink-0">
                   0{step.level}
                 </div>
 
@@ -351,7 +351,7 @@ export const HomePage: React.FC = () => {
                     {step.keyConcepts.map((c, i) => (
                       <span
                         key={i}
-                        className="px-2 py-0.5 rounded bg-paper-100 dark:bg-dark-surface text-slate-600 dark:text-slate-300 border border-[#E8E2D5] dark:border-dark-border"
+                        className="px-2 py-0.5 rounded bg-paper-100 dark:bg-dark-surface text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-dark-border"
                       >
                         {c}
                       </span>
@@ -364,7 +364,7 @@ export const HomePage: React.FC = () => {
               <div className="shrink-0 self-end lg:self-center">
                 <Link
                   to={step.link}
-                  className="px-4 py-2 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 text-slate-800 dark:text-slate-200 border border-[#E8E2D5] dark:border-dark-border font-mono text-xs font-bold transition-all flex items-center gap-2"
+                  className="px-4 py-2 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-dark-border font-mono text-xs font-bold transition-all flex items-center gap-2"
                 >
                   <span>Launch Phase {step.level}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -394,7 +394,7 @@ export const HomePage: React.FC = () => {
 
       {/* 5. VARIED LAYOUT: FEATURED CHAPTER SPOTLIGHT */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border/80">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/80">
           <div>
             <span className="text-xs font-mono uppercase tracking-widest text-emerald-700 dark:text-emerald-400 font-bold block mb-1">
               Curriculum Excerpt
@@ -411,7 +411,7 @@ export const HomePage: React.FC = () => {
         {/* Asymmetrical Layout: 1 Large Feature Column + 3 Compact Columns */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Large Lead Feature (Chapter 1) */}
-          <div className="lg:col-span-5 p-8 rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial flex flex-col justify-between space-y-6">
+          <div className="lg:col-span-5 p-8 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 font-bold uppercase">
@@ -428,7 +428,7 @@ export const HomePage: React.FC = () => {
                 {leadLesson.shortDescription}
               </p>
 
-              <div className="space-y-2 pt-2 border-t border-[#E8E2D5] dark:border-dark-border/60 text-xs font-mono">
+              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-dark-border/60 text-xs font-mono">
                 <span className="text-slate-400 uppercase text-[10px] font-bold block">
                   Core Learning Objectives:
                 </span>
@@ -457,7 +457,7 @@ export const HomePage: React.FC = () => {
             {[techLesson, riskLesson, fundLesson].filter(Boolean).map((lesson, idx) => (
               <div
                 key={lesson.id}
-                className="p-5 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-emerald-600/40 dark:hover:border-emerald-500/40 shadow-editorial transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                className="p-5 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 dark:hover:border-emerald-500/40 shadow-editorial transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
               >
                 <div className="space-y-1 max-w-lg">
                   <div className="flex items-center gap-2 text-[11px] font-mono">
@@ -479,7 +479,7 @@ export const HomePage: React.FC = () => {
 
                 <Link
                   to={`/learn/${lesson.id}`}
-                  className="px-3.5 py-1.5 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 text-slate-800 dark:text-slate-200 border border-[#E8E2D5] dark:border-dark-border font-mono text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+                  className="px-3.5 py-1.5 rounded-lg bg-paper-100 dark:bg-dark-surface hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-dark-border font-mono text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0 self-start sm:self-center"
                 >
                   <span>Read Chapter</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -492,7 +492,7 @@ export const HomePage: React.FC = () => {
 
       {/* 6. SIDE-BY-SIDE EDITORIAL: SPECULATION VS THEORY */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="p-8 md:p-10 rounded-2xl bg-paper-100 dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border shadow-editorial space-y-6">
+        <div className="p-8 md:p-10 rounded-2xl bg-paper-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial space-y-6">
           <div className="max-w-2xl space-y-2">
             <span className="text-xs font-mono uppercase tracking-widest text-gold-600 dark:text-gold-400 font-bold">
               Pedagogical Philosophy
@@ -537,7 +537,7 @@ export const HomePage: React.FC = () => {
 
       {/* 7. PAPER TRADING LAB PREVIEW */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border p-8 md:p-10 shadow-editorial">
+        <div className="rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-8 md:p-10 shadow-editorial">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-bold uppercase">
@@ -550,7 +550,7 @@ export const HomePage: React.FC = () => {
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
                 Test concepts without financial risk. Begin with ₹1,00,000 in simulated paper capital. Purchase fictional companies like Aura Cloud Networks and Apex Solartec, inspect your portfolio allocation, and analyze realized vs unrealized returns.
               </p>
-              <div className="p-2.5 rounded bg-paper-100 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border text-[11px] font-mono text-slate-600 dark:text-slate-400">
+              <div className="p-2.5 rounded bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-[11px] font-mono text-slate-600 dark:text-slate-400">
                 100% ISOLATED BROWSER LAB · NO REAL BROKER CONNECTION · NO REAL MONEY
               </div>
               <div className="pt-2">
@@ -564,8 +564,8 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-5 p-5 rounded-xl bg-paper-50 dark:bg-dark-surface border border-[#E8E2D5] dark:border-dark-border space-y-3 font-mono text-xs">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E8E2D5] dark:border-dark-border/60">
+            <div className="lg:col-span-5 p-5 rounded-xl bg-paper-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border space-y-3 font-mono text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-dark-border/60">
                 <span className="text-slate-400">STARTING VIRTUAL CAPITAL</span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400">₹1,00,000.00</span>
               </div>
@@ -583,7 +583,7 @@ export const HomePage: React.FC = () => {
                   <span className="font-bold">₹855.00</span>
                 </div>
               </div>
-              <div className="pt-2 border-t border-[#E8E2D5] dark:border-dark-border/60 text-[10px] text-slate-400">
+              <div className="pt-2 border-t border-slate-200 dark:border-dark-border/60 text-[10px] text-slate-400">
                 Data persists in browser localStorage and syncs to cloud on sign-in.
               </div>
             </div>
@@ -593,7 +593,7 @@ export const HomePage: React.FC = () => {
 
       {/* 8. QUIZZES SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E8E2D5] dark:border-dark-border/80">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-dark-border/80">
           <div>
             <span className="text-xs font-mono uppercase tracking-widest text-gold-600 dark:text-gold-400 font-bold block mb-1">
               Assessment Center
@@ -616,7 +616,7 @@ export const HomePage: React.FC = () => {
             <Link
               key={quiz.id}
               to={`/quizzes/${quiz.id}`}
-              className="p-5 rounded-xl bg-white dark:bg-dark-card border border-[#E8E2D5] dark:border-dark-border hover:border-gold-500/50 shadow-editorial transition-all flex flex-col justify-between space-y-4 group"
+              className="p-5 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-gold-500/50 shadow-editorial transition-all flex flex-col justify-between space-y-4 group"
             >
               <div>
                 <div className="flex items-center justify-between text-slate-400 mb-2">
@@ -631,7 +631,7 @@ export const HomePage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-[#E8E2D5] dark:border-dark-border/60 font-bold text-gold-600 dark:text-gold-400">
+              <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border/60 font-bold text-gold-600 dark:text-gold-400">
                 <span>Start Verification</span>
                 <ArrowRight className="w-3.5 h-3.5 transform group-hover:translate-x-1 transition-transform" />
               </div>

@@ -177,7 +177,7 @@ export const Footer: React.FC = () => {
               Market Theory is an educational platform. Content, ratios, and simulations are provided for learning purposes only and do not constitute investment, trading, tax, or financial advice. Always conduct independent due diligence and consult a SEBI-registered advisor before investing.
             </p>
             <p className="text-[11px] text-slate-500 font-mono">
-              Data Attribution Policy: NSE and BSE market quotes, historical OHLCV bars, financials, filings, and news are fetched from free public providers (Yahoo Finance delayed/EOD feeds, official NSE/BSE RSS feeds, and Google News RSS) and display their provider, timestamp, and delay status. Delayed or End-of-Day data is never presented as real-time live market data. Paper Trading Simulator corporations (AURACLOUD, APEXSOLAR, etc.) remain strictly fictional and isolated from real market data.
+              Data Attribution Policy: NSE/BSE EOD market breadth, FII/DII institutional flows, broker MTF rates, and historical index PE/PB/dividend-yield CSVs are displayed with visible attribution and source links under <a href="https://downstox.com/data" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">downstox.com/data</a> CSV republication terms (NSE retains underlying upstream rights). Corporate filings, financial results, and live security quotes link directly to official NSE, BSE, SEBI, and RBI portals; Yahoo Finance, Twelve Data, Google News RSS, TejHQ, and automated NSE/BSE scrapers are disabled. Paper Trading Simulator corporations (AURACLOUD, APEXSOLAR, etc.) remain strictly fictional and isolated from real market data.
             </p>
           </div>
         </div>
