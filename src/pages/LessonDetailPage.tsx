@@ -5,7 +5,6 @@ import { useProgress } from '../hooks/useProgress';
 import { Badge } from '../components/common/Badge';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
-import { useTutor } from '../hooks/useTutor';
 import { buildLessonTutorContext } from '../lib/tutorScope';
 import {
   CheckCircle2,
@@ -32,7 +31,6 @@ export const LessonDetailPage: React.FC = () => {
   } = useProgress();
 
   const [scrollProgress, setScrollProgress] = useState(0);
-  const { isOpen: tutorOpen } = useTutor();
 
   const lesson = LESSONS.find(l => l.id === lessonId);
 
@@ -372,16 +370,6 @@ export const LessonDetailPage: React.FC = () => {
         {/* Safety Banner */}
         <DisclaimerBanner variant="compact" />
       </div>
-
-      {!tutorOpen && lessonTutorContext && (
-        <div className="fixed bottom-5 right-5 z-50">
-          <AiTutorTriggerButton
-            context={lessonTutorContext}
-            label="AI Tutor"
-            variant="floating"
-          />
-        </div>
-      )}
     </article>
   );
 };

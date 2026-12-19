@@ -10,6 +10,7 @@ import { SimulatorProvider } from './context/SimulatorContext';
 import { ProgressProvider } from './context/ProgressContext';
 import { WatchlistProvider } from './context/WatchlistContext';
 import { TutorProvider } from './context/TutorContext';
+import { GlobalAiTutorLauncher } from './components/tutor/GlobalAiTutorLauncher';
 import { MarketTheoryTutorPanel } from './components/tutor/MarketTheoryTutorPanel';
 import { useProgress } from './hooks/useProgress';
 
@@ -133,6 +134,7 @@ const AppContent: React.FC = () => {
         onClose={() => setShowAuthPrompt(false)}
       />
       <MarketTheoryTutorPanel />
+      <GlobalAiTutorLauncher />
     </div>
   );
 };

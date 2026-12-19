@@ -3,9 +3,9 @@ import { TutorContext } from './tutorContextStore';
 import { useAuth } from '../hooks/useAuth';
 import {
   buildOfflineVerifiedExtract,
+  buildRouteTutorContext,
   filterThreadsForActiveScope,
   getTutorScopeKey,
-  getTutorThreadKey,
 } from '../lib/tutorScope';
 import type {
   TutorApiFailureResponse,
@@ -31,9 +31,11 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isMinimized, setIsMinimized] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<TutorErrorState | null>(null);
-  const [activeContext, setActiveContext] = useState<TutorContextPayload | null>(null);
+  const [activeContext, setActiveContext] = useState<TutorContextPayload | null>(() =>
+    buildRouteTutorContext('/')
+  );
 
-  // Scoped strictly in-memory by UID (not persisted across sessions/users)
+  // Scoped strictly in-memory by authenticated UID (persists across route navigation within a session, isolated per account)
   const [threadsByKey, setThreadsByKey] = useState<Record<string, TutorChatMessage[]>>({});
   const lastQuestionRef = useRef<{ threadKey: string; question: string } | null>(null);
   const lastSentAtRef = useRef<number>(0);
@@ -58,15 +60,13 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [activeScopeKey]);
 
-  const currentThreadKey = activeContext
-    ? getTutorThreadKey(activeUid, activeContext.contextKey)
-    : null;
+  const sessionThreadKey = getTutorScopeKey(activeUid);
 
   const visibleMessages: TutorChatMessage[] = useMemo(() => {
-    if (!isAuthReady || !currentThreadKey) return [];
+    if (!isAuthReady) return [];
     const scoped = filterThreadsForActiveScope(threadsByKey, activeUid);
-    return scoped[currentThreadKey] || [];
-  }, [isAuthReady, currentThreadKey, threadsByKey, activeUid]);
+    return scoped[sessionThreadKey] || [];
+  }, [isAuthReady, sessionThreadKey, threadsByKey, activeUid]);
 
   const sendToTutorApi = useCallback(
     async (questionText: string, explicitContext?: TutorContextPayload) => {
@@ -94,7 +94,7 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
-      const threadKey = getTutorThreadKey(targetUid, targetContext.contextKey);
+      const threadKey = getTutorScopeKey(targetUid);
       const existingThread = filterThreadsForActiveScope(threadsRef.current, targetUid)[threadKey] || [];
 
       const userMsg: TutorChatMessage = {
@@ -239,6 +239,21 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsMinimized(prev => !prev);
   }, []);
 
+  const toggleTutor = useCallback(
+    (fallbackContext: TutorContextPayload) => {
+      if (isOpen && !isMinimized) {
+        closeTutor();
+        return;
+      }
+      if (isOpen && isMinimized) {
+        setIsMinimized(false);
+        return;
+      }
+      openTutor(activeContextRef.current || fallbackContext);
+    },
+    [isOpen, isMinimized, closeTutor, openTutor]
+  );
+
   const askQuestion = useCallback(
     async (question: string) => {
       await sendToTutorApi(question);
@@ -261,7 +276,7 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setError(null);
     const ctx = activeContextRef.current;
     if (!ctx) return;
-    const threadKey = getTutorThreadKey(activeUidRef.current, ctx.contextKey);
+    const threadKey = getTutorScopeKey(activeUidRef.current);
     lastQuestionRef.current = null;
     setThreadsByKey(prev => {
       const next = filterThreadsForActiveScope(prev, activeUidRef.current);
@@ -275,7 +290,7 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const targetUid = activeUidRef.current;
     if (!ctx) return;
 
-    const threadKey = getTutorThreadKey(targetUid, ctx.contextKey);
+    const threadKey = getTutorScopeKey(targetUid);
     const q =
       questionOverride ||
       (lastQuestionRef.current?.threadKey === threadKey ? lastQuestionRef.current.question : '') ||
@@ -319,6 +334,7 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         messages: visibleMessages,
         activeScopeLabel,
         openTutor,
+        toggleTutor,
         updateTutorContext,
         closeTutor,
         toggleMinimize,

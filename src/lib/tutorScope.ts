@@ -1,5 +1,7 @@
 import { GLOSSARY_TERMS } from '../data/glossary';
 import { LEARNING_PATHS, LESSONS } from '../data/lessons';
+import { CURATED_EQUITY_UNIVERSE, CURATED_INDEX_UNIVERSE } from '../data/nseBseUniverse';
+import { QUIZZES } from '../data/quizzes';
 import type { Lesson, Quiz, QuizQuestion } from '../types';
 import type { TutorContextPayload, TutorGlossaryMatch } from '../types/tutor';
 
@@ -8,18 +10,20 @@ export function getTutorScopeKey(uid: string | null | undefined): string {
   return clean ? `uid_${clean}` : 'guest';
 }
 
-export function getTutorThreadKey(uid: string | null | undefined, contextKey: string): string {
-  return `${getTutorScopeKey(uid)}::${contextKey}`;
+export function getTutorThreadKey(uid: string | null | undefined, contextKey?: string): string {
+  const scope = getTutorScopeKey(uid);
+  return contextKey ? `${scope}::${contextKey}` : scope;
 }
 
 export function filterThreadsForActiveScope<T>(
   threads: Record<string, T>,
   activeUid: string | null | undefined
 ): Record<string, T> {
-  const prefix = `${getTutorScopeKey(activeUid)}::`;
+  const scope = getTutorScopeKey(activeUid);
+  const prefix = `${scope}::`;
   const next: Record<string, T> = {};
   for (const [k, v] of Object.entries(threads)) {
-    if (k.startsWith(prefix)) {
+    if (k === scope || k.startsWith(prefix)) {
       next[k] = v;
     }
   }
@@ -357,4 +361,199 @@ export function buildOfflineVerifiedExtract(
     'Note: Configure a server-side GEMINI_API_KEY in .env / Vercel Environment Variables to unlock interactive conversational AI answers.'
   );
   return lines.join('\n');
+}
+
+/**
+ * Automatically builds an appropriate, grounded TutorContextPayload for any route
+ * in the application so the global AI Tutor stays context-aware everywhere.
+ */
+export function buildRouteTutorContext(pathname: string, search = ''): TutorContextPayload {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(search);
+
+  if (cleanPath.startsWith('/learn/')) {
+    const lessonId = decodeURIComponent(cleanPath.slice('/learn/'.length));
+    const lesson = LESSONS.find(l => l.id === lessonId);
+    if (lesson) {
+      return buildLessonTutorContext(lesson);
+    }
+  }
+
+  if (cleanPath === '/learn') {
+    return buildLearningCenterTutorContext(params.get('path') || 'all');
+  }
+
+  if (cleanPath === '/technical-analysis') {
+    return buildTopicTutorContext({
+      topicKey: 'technical-analysis-lab',
+      title: 'Technical Analysis Lab (Candlesticks, RSI, MACD, Moving Averages)',
+      subtitle:
+        'Analyze price action, candlestick anatomy, SMA/EMA crossovers, RSI momentum (0-100), MACD signal lines, Bollinger Bands, and Volume Spread Analysis.',
+      relatedLessonIds: [
+        'candlestick-patterns',
+        'support-and-resistance',
+        'moving-averages',
+        'rsi-indicator',
+        'macd-indicator',
+        'volume-analysis',
+      ],
+      glossaryKeywords: ['RSI', 'MACD', 'Moving Average', 'Candlestick', 'Support', 'Resistance', 'Bollinger', 'Volume'],
+      suggestedQuestions: [
+        'What is RSI and how do beginners interpret 70 and 30 levels?',
+        'How is EMA different from SMA on stock price charts?',
+        'Explain the MACD signal crossover with an Indian market example.',
+        'What does a Hammer candlestick pattern tell us about buyers and sellers?',
+      ],
+    });
+  }
+
+  if (cleanPath === '/fundamental-analysis') {
+    return buildTopicTutorContext({
+      topicKey: 'fundamental-analysis-lab',
+      title: 'Fundamental Analysis & Valuation Ratios',
+      subtitle:
+        'Learn business valuation using P/E, EPS, ROE, P/B, Debt-to-Equity, Market Cap, DCF models, Income Statement, Balance Sheet, and Cash Flow analysis.',
+      relatedLessonIds: ['fundamental-analysis-overview', 'reading-financial-statements'],
+      glossaryKeywords: ['P/E Ratio', 'EPS', 'ROE', 'Balance Sheet', 'Dividend', 'Market Capitalization', 'Cash Flow'],
+      suggestedQuestions: [
+        'What is the P/E ratio formula and is a higher P/E always good?',
+        'Explain ROE (Return on Equity) step by step with an Indian example.',
+        'What is the difference between Income Statement, Balance Sheet, and Cash Flow?',
+        'Give me a beginner practice calculation for EPS and Market Cap.',
+      ],
+    });
+  }
+
+  if (cleanPath === '/fundamentals') {
+    return buildTopicTutorContext({
+      topicKey: 'market-fundamentals-lab',
+      title: 'Market Fundamentals, NSE/BSE & Order Books',
+      subtitle:
+        'Understand limit order books, bid-ask spreads, liquidity, market capitalization tiers (Large/Mid/Small Cap), IPOs, and how NSE & BSE match orders.',
+      relatedLessonIds: [
+        'intro-to-stock-market',
+        'how-stock-exchanges-work',
+        'nse-and-bse',
+        'stocks-and-shares',
+        'ipo-fundamentals',
+        'indices-and-benchmarks',
+      ],
+      glossaryKeywords: ['Liquidity', 'Bid-Ask Spread', 'IPO', 'Index', 'Large Cap', 'Stock', 'Share'],
+      suggestedQuestions: [
+        'What is a Bid-Ask spread and why does low liquidity widen it?',
+        'How do NSE and BSE differ in the Indian stock market?',
+        'Explain Large-Cap, Mid-Cap, and Small-Cap stocks in rupees.',
+        'Give me a beginner practice question about order matching.',
+      ],
+    });
+  }
+
+  if (cleanPath === '/risk-management') {
+    return buildTopicTutorContext({
+      topicKey: 'risk-management-lab',
+      title: 'Risk Management, Position Sizing & Trading Psychology',
+      subtitle:
+        'Learn drawdown asymmetry math, Risk-to-Reward ratio, position sizing (1% rule), diversification, and behavioral biases like loss aversion and FOMO.',
+      relatedLessonIds: ['risk-and-reward', 'portfolio-diversification', 'market-psychology'],
+      glossaryKeywords: ['Risk-to-Reward', 'Drawdown', 'Stop Loss', 'Diversification', 'Volatility', 'Market Psychology'],
+      suggestedQuestions: [
+        'Why does a 50% loss require a 100% gain just to break even?',
+        'Explain the Position Sizing formula step by step for a ₹1,00,000 capital account.',
+        'What is the difference between Risk-to-Reward ratio and win rate?',
+        'Explain Loss Aversion and Disposition Effect in simple words.',
+      ],
+    });
+  }
+
+  if (cleanPath.startsWith('/quizzes')) {
+    const quizId = cleanPath.startsWith('/quizzes/') ? decodeURIComponent(cleanPath.slice('/quizzes/'.length)) : '';
+    const quiz = QUIZZES.find(q => q.id === quizId);
+    return {
+      contextKey: quiz ? `quiz-center:${quiz.id}` : 'quiz-center',
+      contextType: 'quiz',
+      lessonTitle: quiz ? `${quiz.title} (Quiz Practice)` : 'Quiz Center · Assessment Prep',
+      pathTitle: quiz ? `${quiz.category} (${quiz.difficulty})` : '5 Curriculum Quizzes',
+      learningObjectives: quiz
+        ? [quiz.description, `${quiz.questions.length} conceptual multiple-choice questions`]
+        : QUIZZES.map(q => `${q.title} (${q.difficulty}, ${q.questions.length} Qs)`),
+      glossaryTerms: findMatchingGlossaryTerms(quiz?.title || 'stock market quiz ratios rsi macd risk', 8),
+      suggestedQuestions: [
+        'Quiz me with a practice question and explain the answer.',
+        'What are the key formulas I should revise before taking this quiz?',
+        'Explain common mistakes beginners make on stock market exams.',
+      ],
+    };
+  }
+
+  if (cleanPath.startsWith('/stocks/')) {
+    const parts = cleanPath.split('/').filter(Boolean);
+    const exchange = (parts[1] || 'NSE').toUpperCase();
+    const symbol = decodeURIComponent(parts[2] || '').toUpperCase();
+    const match =
+      CURATED_EQUITY_UNIVERSE.find(s => s.symbol === symbol) ||
+      CURATED_INDEX_UNIVERSE.find(s => s.symbol === symbol);
+
+    return buildTopicTutorContext({
+      topicKey: `stock:${exchange}:${symbol || 'overview'}`,
+      title: match ? `${match.name} (${exchange}:${match.symbol})` : `Indian Security Research (${exchange}:${symbol})`,
+      subtitle:
+        'Educational context for researching NSE/BSE securities and index valuation multiples. Live equity prices are never fabricated; use official NSE/BSE portals for real-time quotes and XBRL filings.',
+      relatedLessonIds: ['nse-and-bse', 'fundamental-analysis-overview', 'indices-and-benchmarks'],
+      glossaryKeywords: ['P/E Ratio', 'P/B Ratio', 'Dividend Yield', 'Market Capitalization', 'EPS', 'Index'],
+      suggestedQuestions: [
+        `How should a beginner evaluate ${match?.symbol || 'an Indian stock'} using P/E, P/B, and ROE?`,
+        'What official NSE/BSE filings should I check before trusting a company narrative?',
+        'What is the difference between NSE and BSE listings for the same Indian company?',
+      ],
+    });
+  }
+
+  if (cleanPath.startsWith('/markets') || cleanPath === '/watchlists') {
+    return buildTopicTutorContext({
+      topicKey: 'markets-terminal',
+      title: 'Indian Markets Terminal (NSE & BSE)',
+      subtitle:
+        'Educational guide to NSE & BSE market breadth (% above 50D/200D DMA), FII/DII institutional flows, Nifty/Sensex P/E & P/B valuations (via Downstox EOD CSVs), and watchlists. Never invent live market prices.',
+      relatedLessonIds: ['nse-and-bse', 'indices-and-benchmarks', 'volume-analysis', 'fundamental-analysis-overview'],
+      glossaryKeywords: ['Index', 'Bull Market', 'Bear Market', 'P/E Ratio', 'Liquidity', 'Volume'],
+      suggestedQuestions: [
+        'What do FII and DII net inflows tell us about Indian market sentiment?',
+        'How do I read Nifty 50 P/E and 10-year valuation medians?',
+        'What is Market Breadth (% stocks above 50-day or 200-day moving average)?',
+      ],
+    });
+  }
+
+  if (cleanPath === '/simulator') {
+    return buildTopicTutorContext({
+      topicKey: 'paper-simulator',
+      title: 'Virtual Paper-Trading Simulator (Simulated Market Universe)',
+      subtitle:
+        'Practice portfolio sizing, average buy price, realized/unrealized P&L, and diversification using fictional corporations (not real NSE/BSE quotes).',
+      relatedLessonIds: ['risk-and-reward', 'portfolio-diversification', 'stocks-and-shares'],
+      glossaryKeywords: ['Diversification', 'Risk-to-Reward', 'Market Capitalization', 'EPS', 'P/E Ratio'],
+      suggestedQuestions: [
+        'How is Average Buy Price and Unrealized P&L calculated in a portfolio?',
+        'How should I diversify ₹10,00,000 of virtual capital across sectors?',
+        'What is the difference between realized and unrealized profit/loss?',
+      ],
+    });
+  }
+
+  if (cleanPath === '/glossary') {
+    return buildTopicTutorContext({
+      topicKey: 'financial-glossary',
+      title: 'Financial Glossary & Terminology',
+      subtitle: 'Clear beginner explanations, formulas, and Indian market examples for 39 core equity, technical, fundamental, and risk terms.',
+      relatedLessonIds: ['intro-to-stock-market', 'fundamental-analysis-overview', 'risk-and-reward'],
+      glossaryKeywords: ['Stock', 'Equity', 'P/E Ratio', 'RSI', 'MACD', 'Liquidity', 'Drawdown'],
+      suggestedQuestions: [
+        'Explain the difference between Stock, Share, and Equity simply.',
+        'What is the difference between Market Cap and Enterprise Value / Debt?',
+        'Give me a beginner-friendly example of Dividend Yield.',
+      ],
+    });
+  }
+
+  return buildLearningCenterTutorContext('all');
 }

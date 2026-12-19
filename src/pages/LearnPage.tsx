@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { LEARNING_PATHS, LESSONS } from '../data/lessons';
 import { LessonCard } from '../components/learn/LessonCard';
 import { useProgress } from '../hooks/useProgress';
-import { useTutor } from '../hooks/useTutor';
 import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
 import { buildLearningCenterTutorContext } from '../lib/tutorScope';
 import { BookOpen, CheckCircle2 } from 'lucide-react';
@@ -13,7 +12,6 @@ export const LearnPage: React.FC = () => {
   const selectedPath = searchParams.get('path') || 'all';
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all');
   const { completedLessonsCount, totalLessons, getPathProgress } = useProgress();
-  const { isOpen: tutorOpen } = useTutor();
   const tutorContext = useMemo(
     () => buildLearningCenterTutorContext(selectedPath),
     [selectedPath]
@@ -183,16 +181,6 @@ export const LearnPage: React.FC = () => {
           <LessonCard key={lesson.id} lesson={lesson} index={idx} />
         ))}
       </div>
-
-      {!tutorOpen && (
-        <div className="fixed bottom-5 right-5 z-50">
-          <AiTutorTriggerButton
-            context={tutorContext}
-            label="AI Tutor"
-            variant="floating"
-          />
-        </div>
-      )}
     </div>
   );
 };

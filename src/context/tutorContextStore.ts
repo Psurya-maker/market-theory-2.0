@@ -10,6 +10,7 @@ export interface TutorContextValue {
   messages: TutorChatMessage[];
   activeScopeLabel: string;
   openTutor: (context: TutorContextPayload, initialPrompt?: string) => void;
+  toggleTutor: (fallbackContext: TutorContextPayload) => void;
   updateTutorContext: (context: TutorContextPayload) => void;
   closeTutor: () => void;
   toggleMinimize: () => void;

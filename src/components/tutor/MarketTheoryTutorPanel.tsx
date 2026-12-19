@@ -171,7 +171,7 @@ export const MarketTheoryTutorPanel: React.FC = () => {
   return (
     <aside
       aria-label="Market Theory AI Tutor"
-      className="fixed inset-0 sm:inset-auto sm:right-5 sm:bottom-5 sm:top-20 z-[60] w-full sm:w-[440px] md:w-[470px] sm:max-h-[calc(100vh-6rem)] bg-white dark:bg-dark-card sm:rounded-2xl border border-slate-200 dark:border-dark-border shadow-2xl flex flex-col overflow-hidden"
+      className="fixed inset-0 sm:inset-auto sm:right-5 sm:bottom-[4.5rem] sm:top-20 z-[60] w-full sm:w-[430px] md:w-[460px] sm:max-h-[calc(100vh-10rem)] bg-white dark:bg-dark-card sm:rounded-2xl border border-slate-200 dark:border-dark-border shadow-2xl flex flex-col overflow-hidden"
     >
       {/* Top Navy Terminal Header */}
       <div className="bg-[#0B192C] text-white px-4 py-3.5 border-b border-white/10 shrink-0">

@@ -683,6 +683,20 @@ test('AI Tutor client context builder, offline fallback, and two-account thread 
 
     const guestView = tutorScope.filterThreadsForActiveScope(allThreads, null);
     assert.equal(Object.keys(guestView).length, 0);
+
+    // Route-aware context builder adapts automatically across routes
+    const homeCtx = tutorScope.buildRouteTutorContext('/');
+    assert.ok(homeCtx.lessonTitle.includes('Learning Centre'));
+
+    const rsiRouteCtx = tutorScope.buildRouteTutorContext('/learn/rsi-indicator');
+    assert.equal(rsiRouteCtx.lessonId, 'rsi-indicator');
+    assert.ok(rsiRouteCtx.lessonTitle.includes('Relative Strength Index'));
+
+    const stockRouteCtx = tutorScope.buildRouteTutorContext('/stocks/NSE/RELIANCE');
+    assert.ok(stockRouteCtx.lessonTitle.includes('RELIANCE'));
+
+    const simRouteCtx = tutorScope.buildRouteTutorContext('/simulator');
+    assert.ok(simRouteCtx.lessonTitle.includes('Simulator'));
   } finally {
     await viteServer.close();
   }
