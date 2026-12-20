@@ -32,8 +32,13 @@ function localApiPlugin(): Plugin {
               return next();
             }
             const [, group, endpoint] = match;
-            filePath = path.resolve(process.cwd(), 'api', group, `${endpoint}.ts`);
-            ssrPath = `/api/${group}/${endpoint}.ts`;
+            if (group === 'market') {
+              filePath = path.resolve(process.cwd(), 'api', '_lib', 'marketHandlers', `${endpoint}.ts`);
+              ssrPath = `/api/_lib/marketHandlers/${endpoint}.ts`;
+            } else {
+              filePath = path.resolve(process.cwd(), 'api', group, `${endpoint}.ts`);
+              ssrPath = `/api/${group}/${endpoint}.ts`;
+            }
           }
 
           if (!fs.existsSync(filePath)) {

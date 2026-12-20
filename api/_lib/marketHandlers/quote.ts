@@ -1,7 +1,7 @@
-import { firstQueryParam, rejectNonGet, sendEnvelope } from '../_lib/http.js';
-import { enforceRateLimit } from '../_lib/rateLimit.js';
-import { getStockQuote } from '../_lib/marketService.js';
-import type { ApiRequest, ApiResponse } from '../_lib/types.js';
+import { firstQueryParam, rejectNonGet, sendEnvelope } from '../http.js';
+import { enforceRateLimit } from '../rateLimit.js';
+import { getStockQuote } from '../marketService.js';
+import type { ApiRequest, ApiResponse } from '../types.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (rejectNonGet(req, res)) return;

@@ -1,15 +1,15 @@
-import { recordAuditEvent } from '../_lib/auditLog.js';
-import { authenticateRequest } from '../_lib/authGuard.js';
-import { setNoStoreHeaders } from '../_lib/cache.js';
+import { recordAuditEvent } from '../auditLog.js';
+import { authenticateRequest } from '../authGuard.js';
+import { setNoStoreHeaders } from '../cache.js';
 import {
   EodStorageError,
   evaluateEodReadPermission,
   getLatestEodSnapshot,
-} from '../_lib/eodSnapshotStore.js';
-import { firstQueryParam, rejectNonGet, sendBadRequest } from '../_lib/http.js';
-import { enforceRateLimit } from '../_lib/rateLimit.js';
-import { MASTER_EQUITIES } from '../../shared/nseBseInstrumentMaster.js';
-import type { ApiRequest, ApiResponse } from '../_lib/types.js';
+} from '../eodSnapshotStore.js';
+import { firstQueryParam, rejectNonGet, sendBadRequest } from '../http.js';
+import { enforceRateLimit } from '../rateLimit.js';
+import { MASTER_EQUITIES } from '../../../shared/nseBseInstrumentMaster.js';
+import type { ApiRequest, ApiResponse } from '../types.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (rejectNonGet(req, res)) return;

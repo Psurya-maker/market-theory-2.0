@@ -1,7 +1,7 @@
-import { firstQueryParam, rejectNonGet, sendEnvelope } from '../_lib/http.js';
-import { enforceRateLimit } from '../_lib/rateLimit.js';
-import { getAnnouncementsFeed } from '../_lib/marketService.js';
-import type { AnnouncementCategory, ApiRequest, ApiResponse, ExchangeCode } from '../_lib/types.js';
+import { firstQueryParam, rejectNonGet, sendEnvelope } from '../http.js';
+import { enforceRateLimit } from '../rateLimit.js';
+import { getAnnouncementsFeed } from '../marketService.js';
+import type { AnnouncementCategory, ApiRequest, ApiResponse, ExchangeCode } from '../types.js';
 
 const VALID_CATEGORIES = new Set<AnnouncementCategory>([
   'Announcements',

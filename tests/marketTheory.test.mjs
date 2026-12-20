@@ -228,17 +228,17 @@ test('Restricted market endpoints return explicit unavailable envelopes and neve
       return { status, headers, payload };
     };
 
-    const quoteApi = await invokeHandler('/api/market/quote.ts', { symbol: 'RELIANCE', exchange: 'NSE' });
+    const quoteApi = await invokeHandler('/api/_lib/marketHandlers/quote.ts', { symbol: 'RELIANCE', exchange: 'NSE' });
     assert.equal(quoteApi.status, 503);
     assert.equal(quoteApi.payload.ok, false);
     assert.equal(quoteApi.payload.error.code, 'PROVIDER_RESTRICTED');
 
-    const searchApi = await invokeHandler('/api/market/search.ts', { q: 'TCS' });
+    const searchApi = await invokeHandler('/api/_lib/marketHandlers/search.ts', { q: 'TCS' });
     assert.equal(searchApi.status, 200);
     assert.equal(searchApi.payload.ok, true);
     assert.equal(searchApi.payload.data[0].symbol, 'TCS');
 
-    const isinSearchApi = await invokeHandler('/api/market/search.ts', { q: 'INE118H01025' });
+    const isinSearchApi = await invokeHandler('/api/_lib/marketHandlers/search.ts', { q: 'INE118H01025' });
     assert.equal(isinSearchApi.status, 200);
     assert.equal(isinSearchApi.payload.ok, true);
     assert.equal(isinSearchApi.payload.data[0].symbol, 'BSE');
@@ -961,7 +961,7 @@ test('R4 Security: Server-side Firebase JWT verification, role 401/403 guards, r
     assert.equal(oversized.statusCode, 413);
 
     // 9. Excessive API requests -> 429 on /api/market/search
-    const searchHandler = await viteServer.ssrLoadModule('/api/market/search.ts');
+    const searchHandler = await viteServer.ssrLoadModule('/api/_lib/marketHandlers/search.ts');
     rateLimit.clearRateLimitStoreForTest();
     let hit429 = false;
     for (let i = 0; i < 65; i++) {
@@ -1046,7 +1046,7 @@ test('Stage 1: Unified shared NSE/BSE master integrates cleanly across API searc
     const { MemoryRouter, Route, Routes } = await import('react-router-dom');
     const universe = await viteServer.ssrLoadModule('/src/data/nseBseUniverse.ts');
     const directory = await viteServer.ssrLoadModule('/api/_lib/instrumentDirectory.ts');
-    const searchHandler = await viteServer.ssrLoadModule('/api/market/search.ts');
+    const searchHandler = await viteServer.ssrLoadModule('/api/_lib/marketHandlers/search.ts');
     const { WatchlistContext } = await viteServer.ssrLoadModule('/src/context/watchlistContextStore.ts');
     const { StockDetailPage } = await viteServer.ssrLoadModule('/src/pages/StockDetailPage.tsx');
 
@@ -1244,7 +1244,7 @@ test('Stage 2: Authorized EOD Bhavcopy pipeline enforces RBAC, default-closed pu
     const realPortfolio = await viteServer.ssrLoadModule('/src/lib/realEodPortfolio.ts');
     const adminImportHandler = await viteServer.ssrLoadModule('/api/admin/eod-import.ts');
     const adminListHandler = await viteServer.ssrLoadModule('/api/admin/eod-snapshots.ts');
-    const marketEodHandler = await viteServer.ssrLoadModule('/api/market/eod-snapshots.ts');
+    const marketEodHandler = await viteServer.ssrLoadModule('/api/_lib/marketHandlers/eod-snapshots.ts');
 
     // 1. Parser validation & non-fabrication
     const parsedNse = bhavcopy.parseBhavcopyCsv(sampleNseUdiff, { exchange: 'NSE' });
@@ -1536,7 +1536,7 @@ test('Stage 2 Production Readiness Audit: persistent Redis enforcement, strict C
     const store = await viteServer.ssrLoadModule('/api/_lib/eodSnapshotStore.ts');
     const realPortfolio = await viteServer.ssrLoadModule('/src/lib/realEodPortfolio.ts');
     const rateLimit = await viteServer.ssrLoadModule('/api/_lib/rateLimit.ts');
-    const marketEodHandler = await viteServer.ssrLoadModule('/api/market/eod-snapshots.ts');
+    const marketEodHandler = await viteServer.ssrLoadModule('/api/_lib/marketHandlers/eod-snapshots.ts');
 
     const parsedValid = bhavcopy.parseBhavcopyCsv(
       [
