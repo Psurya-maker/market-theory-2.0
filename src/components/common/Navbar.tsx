@@ -42,6 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [marketsDropdownOpen, setMarketsDropdownOpen] = useState(false);
   const [labsDropdownOpen, setLabsDropdownOpen] = useState(false);
+  const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   const { isDark, toggleTheme } = useTheme();
@@ -84,11 +85,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
 
   return (
     <header className="sticky top-0 z-40 w-full bg-[#0B192C] text-white border-b border-[#1E3354] shadow-md transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Brand Masthead Logo */}
-          <Link to="/" className="flex items-center gap-3 group focus:outline-none shrink-0">
-            <div className="w-9 h-9 rounded-lg bg-[#0F213A] border border-emerald-500/40 flex items-center justify-center shadow-sm transition-colors group-hover:border-emerald-400">
+      <div className="max-w-screen-2xl mx-auto px-2.5 sm:px-6 lg:px-5 xl:px-8">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-3 h-16">
+          {/* 1. Brand Masthead Logo */}
+          <Link to="/" className="flex items-center gap-1.5 sm:gap-3 group focus:outline-none shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#0F213A] border border-emerald-500/40 flex items-center justify-center shadow-sm transition-colors group-hover:border-emerald-400">
               <div className="flex items-end gap-1 px-1">
                 <div className="w-1 h-3 bg-slate-300 rounded-xs"></div>
                 <div className="w-1.5 h-5 bg-emerald-400 rounded-xs"></div>
@@ -96,17 +97,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
               </div>
             </div>
             <div className="flex flex-col">
-              <span className="font-sans font-extrabold text-base md:text-lg tracking-tight text-white leading-tight">
+              <span className="font-sans font-extrabold text-xs sm:text-base md:text-lg tracking-tight text-white leading-tight whitespace-nowrap">
                 MARKET <span className="text-emerald-400">THEORY</span>
               </span>
-              <span className="hidden sm:block text-[9px] font-mono tracking-widest uppercase text-slate-300/80 -mt-0.5">
+              <span className="hidden 2xl:block text-[9px] font-mono tracking-widest uppercase text-slate-300/80 -mt-0.5 whitespace-nowrap">
                 Indian Markets &amp; Education Terminal
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 text-xs font-mono">
+          {/* 2. Primary Desktop Navigation (never shrinks into overlapping siblings) */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5 text-xs font-mono shrink-0 whitespace-nowrap">
             {/* Markets Dropdown */}
             <div
               className="relative"
@@ -115,7 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
             >
               <button
                 type="button"
-                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 focus:outline-none ${
+                className={`px-1.5 xl:px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 focus:outline-none ${
                   isMarketsActive
                     ? 'text-white bg-emerald-600/25 border border-emerald-400/30'
                     : 'text-slate-200 hover:text-white hover:bg-white/10'
@@ -194,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
 
             <Link
               to="/watchlists"
-              className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+              className={`hidden xl:flex px-1.5 xl:px-2.5 py-1.5 rounded-lg font-semibold transition-colors items-center gap-1.5 ${
                 isActive('/watchlists')
                   ? 'text-white bg-emerald-600/25 border border-emerald-400/30'
                   : 'text-slate-200 hover:text-white hover:bg-white/10'
@@ -209,7 +210,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
 
             <Link
               to="/learn"
-              className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+              className={`px-1.5 xl:px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
                 isActive('/learn') || location.pathname.startsWith('/learn/')
                   ? 'text-white bg-emerald-600/25 border border-emerald-400/30'
                   : 'text-slate-200 hover:text-white hover:bg-white/10'
@@ -231,7 +232,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
             >
               <button
                 type="button"
-                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 focus:outline-none ${
+                className={`px-1.5 xl:px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 focus:outline-none ${
                   isLabsActive
                     ? 'text-white bg-emerald-600/25 border border-emerald-400/30'
                     : 'text-slate-200 hover:text-white hover:bg-white/10'
@@ -361,7 +362,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
 
             <Link
               to="/quizzes"
-              className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+              className={`hidden min-[1360px]:flex px-2.5 py-1.5 rounded-lg font-semibold transition-colors items-center gap-1.5 ${
                 isActive('/quizzes') || location.pathname.startsWith('/quizzes/')
                   ? 'text-white bg-emerald-600/25 border border-emerald-400/30'
                   : 'text-slate-200 hover:text-white hover:bg-white/10'
@@ -373,7 +374,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
 
             <Link
               to="/glossary"
-              className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors ${
+              className={`hidden min-[1360px]:block px-2.5 py-1.5 rounded-lg font-semibold transition-colors ${
                 isActive('/glossary')
                   ? 'text-white bg-emerald-600/25 border border-emerald-400/30'
                   : 'text-slate-200 hover:text-white hover:bg-white/10'
@@ -385,7 +386,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
             {isAuthenticated && (
               <Link
                 to="/dashboard"
-                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+                className={`hidden min-[1360px]:flex px-2.5 py-1.5 rounded-lg font-semibold transition-colors items-center gap-1.5 ${
                   isActive('/dashboard') || isActive('/dashboard/bookmarks')
                     ? 'text-white bg-emerald-600/25 border border-emerald-400/30'
                     : 'text-slate-200 hover:text-white hover:bg-white/10'
@@ -395,15 +396,74 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
                 <span>{t('nav.dashboard')}</span>
               </Link>
             )}
+
+            {/* More Dropdown for 1024px–1359px so links never squeeze or overlap */}
+            <div
+              className="relative min-[1360px]:hidden"
+              onMouseEnter={() => setMoreDropdownOpen(true)}
+              onMouseLeave={() => setMoreDropdownOpen(false)}
+            >
+              <button
+                type="button"
+                onClick={() => setMoreDropdownOpen(prev => !prev)}
+                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 focus:outline-none ${
+                  isActive('/watchlists') || isActive('/quizzes') || isActive('/glossary') || isActive('/dashboard')
+                    ? 'text-white bg-emerald-600/25 border border-emerald-400/30'
+                    : 'text-slate-200 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <span>More</span>
+                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${moreDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {moreDropdownOpen && (
+                <div className="absolute left-0 mt-1 w-52 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial-lg py-2 z-50 text-slate-800 dark:text-slate-100">
+                  <Link
+                    to="/watchlists"
+                    className="xl:hidden flex items-center justify-between px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Bookmark className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <span>{t('nav.watchlists')}</span>
+                    </span>
+                    <span className="text-[10px] px-1.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">
+                      {activeList.items.length}
+                    </span>
+                  </Link>
+                  <Link
+                    to="/quizzes"
+                    className="flex items-center gap-2.5 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <GraduationCap className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>{t('nav.quizzes')}</span>
+                  </Link>
+                  <Link
+                    to="/glossary"
+                    className="flex items-center gap-2.5 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <BookOpen className="w-4 h-4 text-blue-500 shrink-0" />
+                    <span>{t('nav.glossary')}</span>
+                  </Link>
+                  {isAuthenticated && (
+                    <Link
+                      to="/dashboard"
+                      className="flex items-center gap-2.5 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                    >
+                      <Award className="w-4 h-4 text-amber-500 shrink-0" />
+                      <span>{t('nav.dashboard')}</span>
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
           </nav>
 
-          {/* Right Action Icons & Auth Area */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* 3 & 4. Utility Controls & Authentication/Profile Area */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <select
               aria-label="Select language"
               value={language}
               onChange={e => setLanguage(e.target.value as SupportedLanguage)}
-              className="px-1.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-mono text-white focus:outline-none"
+              className="px-1 sm:px-1.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[10px] sm:text-[11px] font-mono text-white focus:outline-none max-w-[60px] sm:max-w-none"
             >
               <option value="en" className="text-slate-900">EN</option>
               <option value="te" className="text-slate-900">తెలుగు</option>
@@ -423,13 +483,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
             <button
               type="button"
               onClick={onOpenSearch}
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:text-white bg-[#132642] border border-[#24406B] hover:border-emerald-400/50 transition-colors"
+              className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs text-slate-200 hover:text-white bg-[#132642] border border-[#24406B] hover:border-emerald-400/50 transition-colors"
               title="Search stocks & topics (⌘K or Ctrl+K)"
+              aria-label="Search stocks and topics"
             >
               <Search className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden xl:inline font-mono">Search Stocks &amp; Docs</span>
-              <span className="hidden md:inline xl:hidden font-mono">Search</span>
-              <kbd className="hidden md:inline-block font-mono text-[9px] bg-[#0B192C] px-1.5 py-0.5 rounded text-slate-300 border border-[#24406B]">
+              <span className="hidden 2xl:inline font-mono">Search Stocks &amp; Docs</span>
+              <span className="hidden xl:inline 2xl:hidden font-mono">Search</span>
+              <kbd className="hidden xl:inline-block font-mono text-[9px] bg-[#0B192C] px-1.5 py-0.5 rounded text-slate-300 border border-[#24406B]">
                 ⌘K
               </kbd>
             </button>
@@ -438,7 +499,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg text-slate-200 hover:text-white bg-[#132642] border border-[#24406B] hover:border-emerald-400/50 transition-colors focus:outline-none"
+              className="p-1.5 sm:p-2 rounded-lg text-slate-200 hover:text-white bg-[#132642] border border-[#24406B] hover:border-emerald-400/50 transition-colors focus:outline-none"
               aria-label="Toggle color theme"
               title={isDark ? 'Switch to light financial terminal' : 'Switch to dark mode'}
             >
@@ -540,16 +601,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
                 )}
               </div>
             ) : (
-              <div className="hidden sm:flex items-center gap-2 font-mono text-xs">
+              <div className="hidden sm:flex items-center gap-1.5 font-mono text-xs shrink-0 whitespace-nowrap">
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 rounded-lg text-slate-200 hover:text-white transition-colors"
+                  className="px-2 xl:px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white transition-colors"
                 >
                   SIGN IN
                 </Link>
                 <Link
                   to="/register"
-                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold tracking-wider uppercase transition-colors shadow-sm"
+                  className="px-2.5 xl:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold tracking-wider uppercase transition-colors shadow-sm"
                 >
                   REGISTER
                 </Link>
@@ -560,7 +621,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg text-slate-200 hover:bg-white/10 focus:outline-none"
+              className="lg:hidden p-1.5 sm:p-2 rounded-lg text-slate-200 hover:bg-white/10 focus:outline-none"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}

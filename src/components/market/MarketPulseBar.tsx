@@ -24,8 +24,8 @@ export const MarketPulseBar: React.FC = () => {
 
   return (
     <div className="w-full bg-[#071120] border-b border-[#162742] text-[11px] font-mono text-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
-        <div className="flex items-center gap-4 shrink-0">
+      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
           <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
             <Activity className="w-3.5 h-3.5 text-emerald-400" />
             <span className="font-bold text-white uppercase">
@@ -36,7 +36,7 @@ export const MarketPulseBar: React.FC = () => {
           {loading && !data ? (
             <span className="text-slate-400">Loading NSE/BSE breadth &amp; valuation CSVs...</span>
           ) : data ? (
-            <div className="flex items-center gap-4 whitespace-nowrap tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
               {breadth && (
                 <Link
                   to="/markets/movers"
