@@ -12,12 +12,32 @@ import {
   UserProfile,
   UserProgress,
   SimulatorState,
+  SimulatorDailySnapshot,
   QuizAttempt,
   Bookmark,
   WatchlistState,
   Watchlist,
   WatchlistItem
 } from '../types';
+import { buildDailyPortfolioSeries } from '../../shared/portfolioMetrics';
+
+export function sanitizeSimulatorDailyHistory(
+  raw: unknown,
+  startingBalance: number
+): SimulatorDailySnapshot[] {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  const safeStart =
+    Number.isFinite(startingBalance) && startingBalance > 0 ? startingBalance : 100000;
+  const inputs = raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object' && !Array.isArray(item)))
+    .map(item => ({
+      tradeDate: typeof item.tradeDate === 'string' ? item.tradeDate.trim() : '',
+      portfolioValue: Number(item.portfolioValue),
+      cashBalance: Number(item.cashBalance),
+      investedValue: Number(item.investedValue),
+    }));
+  return buildDailyPortfolioSeries(inputs, safeStart, 120);
+}
 
 function assertSameAuthenticatedUid(uid: string): boolean {
   return Boolean(isFirebaseConfigured && db && auth?.currentUser && uid && auth.currentUser.uid === uid);
@@ -42,13 +62,15 @@ export async function saveUserProfileToCloud(
       lastLoginAt: new Date().toISOString()
     };
 
+    const existing = await getDoc(userRef);
     if (!options?.preserveExistingCreatedAt) {
       payload.createdAt = profile.createdAt || new Date().toISOString();
-    } else {
-      const existing = await getDoc(userRef);
-      if (!existing.exists() || !existing.data()?.createdAt) {
-        payload.createdAt = profile.createdAt || new Date().toISOString();
-      }
+    } else if (!existing.exists() || !existing.data()?.createdAt) {
+      payload.createdAt = profile.createdAt || new Date().toISOString();
+    }
+    if (!existing.exists() || !existing.data()?.role) {
+      // Clients can only initialize default 'learner' role; admin assignment is server-side only
+      payload.role = 'learner';
     }
 
     await setDoc(userRef, payload, { merge: true });
@@ -205,6 +227,10 @@ export async function saveSimulatorToCloud(uid: string, simulator: SimulatorStat
   if (!assertSameAuthenticatedUid(uid)) return false;
   if (simulator.ownerUid && simulator.ownerUid !== uid) return false;
   const timestamp = simulator.lastUpdated || new Date().toISOString();
+  const dailyHistory = sanitizeSimulatorDailyHistory(
+    simulator.dailyHistory,
+    simulator.startingBalance
+  );
   try {
     const simRef = doc(db!, 'users', uid, 'simulator', 'main');
     await setDoc(simRef, {
@@ -214,6 +240,7 @@ export async function saveSimulatorToCloud(uid: string, simulator: SimulatorStat
       holdings: simulator.holdings || {},
       transactions: simulator.transactions || [],
       realizedGainLoss: simulator.realizedGainLoss || 0,
+      dailyHistory,
       lastUpdated: timestamp,
       updatedAt: timestamp
     });
@@ -234,6 +261,7 @@ export async function getSimulatorFromCloud(uid: string): Promise<SimulatorState
       return {
         ...raw,
         ownerUid: uid,
+        dailyHistory: sanitizeSimulatorDailyHistory(raw.dailyHistory, raw.startingBalance),
         lastUpdated: raw.lastUpdated || raw.updatedAt || new Date().toISOString()
       };
     }
@@ -247,27 +275,39 @@ export async function getSimulatorFromCloud(uid: string): Promise<SimulatorState
 // 6. DELETE USER FIRESTORE DATA
 // ==========================================
 
-export async function deleteUserDataFromCloud(uid: string): Promise<void> {
-  if (!assertSameAuthenticatedUid(uid)) return;
+export async function deleteUserDataFromCloud(
+  uid: string
+): Promise<{ ok: boolean; warnings: string[] }> {
+  if (!assertSameAuthenticatedUid(uid)) {
+    return { ok: false, warnings: ['Authenticated UID mismatch prevented cloud deletion.'] };
+  }
+  const warnings: string[] = [];
   try {
     const batch = writeBatch(db!);
 
     batch.delete(doc(db!, 'users', uid, 'progress', 'main'));
     batch.delete(doc(db!, 'users', uid, 'simulator', 'main'));
+    batch.delete(doc(db!, 'users', uid, 'realEodSimulator', 'main'));
     batch.delete(doc(db!, 'users', uid, 'watchlists', 'main'));
+    batch.delete(doc(db!, 'users', uid, 'aiConsent', 'main'));
 
-    const [attemptsSnap, bookmarksSnap] = await Promise.all([
+    const [attemptsSnap, bookmarksSnap, activitySnap] = await Promise.all([
       getDocs(collection(db!, 'users', uid, 'quizAttempts')),
-      getDocs(collection(db!, 'users', uid, 'bookmarks'))
+      getDocs(collection(db!, 'users', uid, 'bookmarks')),
+      getDocs(collection(db!, 'users', uid, 'activity')),
     ]);
 
     attemptsSnap.forEach(d => batch.delete(d.ref));
     bookmarksSnap.forEach(d => batch.delete(d.ref));
+    activitySnap.forEach(d => batch.delete(d.ref));
 
     batch.delete(doc(db!, 'users', uid));
     await batch.commit();
+    return { ok: true, warnings };
   } catch (error) {
     console.error('Error deleting user data from Firestore:', error);
+    warnings.push('One or more Firestore user documents could not be deleted.');
+    return { ok: false, warnings };
   }
 }
 
@@ -388,8 +428,20 @@ export function mergeSimulatorState(
       : null;
 
   if (!safeCloud && !safeLocal) return fallbackInitial;
-  if (!safeCloud) return { ...safeLocal!, ownerUid: expectedOwner };
-  if (!safeLocal) return { ...safeCloud, ownerUid: expectedOwner };
+  if (!safeCloud) {
+    return {
+      ...safeLocal!,
+      ownerUid: expectedOwner,
+      dailyHistory: sanitizeSimulatorDailyHistory(safeLocal!.dailyHistory, safeLocal!.startingBalance),
+    };
+  }
+  if (!safeLocal) {
+    return {
+      ...safeCloud,
+      ownerUid: expectedOwner,
+      dailyHistory: sanitizeSimulatorDailyHistory(safeCloud.dailyHistory, safeCloud.startingBalance),
+    };
+  }
 
   const localTime = Date.parse(safeLocal.lastUpdated || '') || 0;
   const cloudTime = Date.parse(safeCloud.lastUpdated || '') || 0;
@@ -398,13 +450,15 @@ export function mergeSimulatorState(
   if (cloudTime >= localTime) {
     return {
       ...safeCloud,
-      ownerUid: expectedOwner
+      ownerUid: expectedOwner,
+      dailyHistory: sanitizeSimulatorDailyHistory(safeCloud.dailyHistory, safeCloud.startingBalance),
     };
   }
 
   return {
     ...safeLocal,
-    ownerUid: expectedOwner
+    ownerUid: expectedOwner,
+    dailyHistory: sanitizeSimulatorDailyHistory(safeLocal.dailyHistory, safeLocal.startingBalance),
   };
 }
 

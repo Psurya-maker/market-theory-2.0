@@ -1,11 +1,14 @@
 import { createContext } from 'react';
 import type { User } from 'firebase/auth';
-import type { UserProfile } from '../types';
+import type { AccountDeletionFlowResult } from '../lib/accountDeletion';
+import type { UserProfile, UserRole } from '../types';
 
 export interface AuthContextType {
   user: User | UserProfile | null;
   userProfile: UserProfile | null;
   uid: string | null;
+  role: UserRole;
+  isAdmin: boolean;
   isAuthenticated: boolean;
   isAuthReady: boolean;
   loading: boolean;
@@ -17,7 +20,7 @@ export interface AuthContextType {
   signOutUser: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateDisplayName: (name: string) => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: () => Promise<AccountDeletionFlowResult>;
   isLocalFallback: boolean;
   logoutNonce: number;
 }

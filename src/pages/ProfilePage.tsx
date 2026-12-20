@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useProgress } from '../hooks/useProgress';
+import { useTutor } from '../hooks/useTutor';
+import { useAlerts } from '../hooks/useAlerts';
+import { useLanguage } from '../hooks/useLanguage';
 import {
   Mail,
   Calendar,
@@ -9,12 +12,17 @@ import {
   Trash2,
   Edit2,
   Check,
-  AlertTriangle
+  AlertTriangle,
+  ShieldCheck,
+  ShieldOff,
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
   const { userProfile, user, signOutUser, updateDisplayName, deleteAccount } = useAuth();
   const { completedLessonsCount, quizzesTakenCount, bookmarks } = useProgress();
+  const { consent, consentSaving, openConsentModal, revokeConsent } = useTutor();
+  const { prefs: alertPrefs, setSoundEnabled, setVoiceEnabled, setVolume, triggerAlert } = useAlerts();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [editingName, setEditingName] = useState(false);
@@ -22,6 +30,8 @@ export const ProfilePage: React.FC = () => {
   const [nameUpdated, setNameUpdated] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteWarnings, setDeleteWarnings] = useState<string[]>([]);
 
   const handleNameSave = async () => {
     if (!nameInput.trim()) return;
@@ -37,12 +47,21 @@ export const ProfilePage: React.FC = () => {
   };
 
   const handleDeleteAccount = async () => {
+    setDeleteError(null);
+    setDeleteWarnings([]);
     setDeleting(true);
     try {
-      await deleteAccount();
+      const result = await deleteAccount();
+      if (result.warnings.length > 0) {
+        setDeleteWarnings(result.warnings);
+        setDeleting(false);
+        return;
+      }
       navigate('/');
     } catch (e) {
-      console.error(e);
+      setDeleteError(
+        e instanceof Error ? e.message : 'Unable to delete account. Please sign in again and retry.'
+      );
       setDeleting(false);
     }
   };
@@ -156,6 +175,109 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
 
+        {/* Visual & Audio Alert Preferences (R5.2) */}
+        <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-dark-border/60">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-mono uppercase tracking-widest text-slate-400 font-bold">
+                {t('alerts.title')}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Control optional buzzer chimes and localized voice cues (never plays automatically).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => triggerAlert('info', t('alerts.title'))}
+              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-dark-surface hover:bg-slate-200 dark:hover:bg-dark-border text-xs font-mono font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-dark-border"
+            >
+              {t('alerts.test')}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={alertPrefs.soundEnabled}
+                onChange={e => setSoundEnabled(e.target.checked)}
+              />
+              <span>{t('alerts.sound')}</span>
+            </label>
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={alertPrefs.voiceEnabled}
+                onChange={e => setVoiceEnabled(e.target.checked)}
+              />
+              <span>{t('alerts.voice')}</span>
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <span>Vol:</span>
+              <input
+                type="range"
+                min={0.1}
+                max={1}
+                step={0.1}
+                value={alertPrefs.volume}
+                onChange={e => setVolume(Number(e.target.value))}
+                aria-label="Alert volume"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* AI Tutor Data Permissions */}
+        <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-dark-border/60">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-mono uppercase tracking-widest text-slate-400 font-bold">
+                AI Tutor Data Permissions
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Status:{' '}
+                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 uppercase">
+                  {consent.status}
+                </span>
+                {consent.status === 'granted' && (
+                  <span className="ml-2 text-emerald-700 dark:text-emerald-400">
+                    (
+                    {[
+                      consent.permissions.tradingHistory && 'Trading history',
+                      consent.permissions.portfolio && 'Portfolio',
+                      consent.permissions.watchlists && 'Watchlists',
+                      consent.permissions.learningProgress && 'Learning progress',
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || 'None'}
+                    )
+                  </span>
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openConsentModal}
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-mono font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{consent.status === 'granted' ? 'Change Permissions' : 'Manage Permissions'}</span>
+              </button>
+              {consent.status === 'granted' && (
+                <button
+                  type="button"
+                  disabled={consentSaving}
+                  onClick={() => void revokeConsent()}
+                  className="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-mono font-bold inline-flex items-center gap-1.5 transition-colors border border-rose-500/30 disabled:opacity-50"
+                >
+                  <ShieldOff className="w-3.5 h-3.5" />
+                  <span>Revoke Access</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Actions & Account Management */}
         <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-dark-border/60">
           <h3 className="text-xs font-mono uppercase tracking-widest text-slate-400 font-bold">
@@ -179,7 +301,10 @@ export const ProfilePage: React.FC = () => {
             </Link>
 
             <button
-              onClick={() => setDeleteConfirmOpen(true)}
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteConfirmOpen(true);
+              }}
               className="px-5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-mono font-bold flex items-center gap-2 transition-colors border border-rose-500/30"
             >
               <Trash2 className="w-4 h-4" />
@@ -206,20 +331,51 @@ export const ProfilePage: React.FC = () => {
               </p>
             </div>
 
+            {deleteError && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-mono text-rose-600 dark:text-rose-400">
+                {deleteError}
+              </div>
+            )}
+
+            {deleteWarnings.length > 0 && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-mono text-amber-700 dark:text-amber-300 space-y-1">
+                <p className="font-bold">Account deleted with partial cleanup warnings:</p>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  {deleteWarnings.map((warning, idx) => (
+                    <li key={idx}>{warning}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="flex gap-3 pt-3">
-              <button
-                onClick={() => setDeleteConfirmOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-dark-card hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-mono text-xs font-bold"
-              >
-                Cancel
-              </button>
-              <button
-                disabled={deleting}
-                onClick={handleDeleteAccount}
-                className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-mono text-xs font-bold shadow-md shadow-rose-500/20 disabled:opacity-50"
-              >
-                {deleting ? 'Deleting...' : 'Delete Everything'}
-              </button>
+              {deleteWarnings.length > 0 ? (
+                <button
+                  onClick={() => {
+                    setDeleteConfirmOpen(false);
+                    navigate('/');
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-mono text-xs font-bold"
+                >
+                  Continue to Home
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setDeleteConfirmOpen(false)}
+                    className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-dark-card hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-mono text-xs font-bold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    disabled={deleting}
+                    onClick={handleDeleteAccount}
+                    className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-mono text-xs font-bold shadow-md shadow-rose-500/20 disabled:opacity-50"
+                  >
+                    {deleting ? 'Deleting...' : 'Delete Everything'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

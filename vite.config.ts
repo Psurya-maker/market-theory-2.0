@@ -20,13 +20,22 @@ function localApiPlugin(): Plugin {
         try {
           const url = new URL(req.url || '/', 'http://localhost');
           const cleanPath = url.pathname.replace(/^\/+/, '').replace(/\/+$/, '');
-          const match = /^(market|ai)\/([a-z]+)$/.exec(cleanPath);
-          if (!match) {
-            return next();
+          let filePath: string | null = null;
+          let ssrPath: string | null = null;
+
+          if (cleanPath === 'leaderboard') {
+            filePath = path.resolve(process.cwd(), 'api', 'leaderboard', 'index.ts');
+            ssrPath = '/api/leaderboard/index.ts';
+          } else {
+            const match = /^(market|ai|admin|audit|auth)\/([a-z-]+)$/.exec(cleanPath);
+            if (!match) {
+              return next();
+            }
+            const [, group, endpoint] = match;
+            filePath = path.resolve(process.cwd(), 'api', group, `${endpoint}.ts`);
+            ssrPath = `/api/${group}/${endpoint}.ts`;
           }
 
-          const [, group, endpoint] = match;
-          const filePath = path.resolve(process.cwd(), 'api', group, `${endpoint}.ts`);
           if (!fs.existsSync(filePath)) {
             res.statusCode = 404;
             res.setHeader('Content-Type', 'application/json');
@@ -34,7 +43,7 @@ function localApiPlugin(): Plugin {
             return;
           }
 
-          const mod = await server.ssrLoadModule(`/api/${group}/${endpoint}.ts`);
+          const mod = await server.ssrLoadModule(ssrPath);
           const handler = mod.default as (
             apiReq: {
               method?: string;
@@ -58,12 +67,14 @@ function localApiPlugin(): Plugin {
 
           let rawBody: string | undefined;
           if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
+            const maxDevBodyBytes =
+              cleanPath === 'admin/eod-import' ? 2 * 1024 * 1024 : 64 * 1024;
             const chunks: Buffer[] = [];
             let size = 0;
             for await (const chunk of req) {
               const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
               size += buf.byteLength;
-              if (size > 64 * 1024) {
+              if (size > maxDevBodyBytes) {
                 res.statusCode = 413;
                 res.setHeader('Content-Type', 'application/json');
                 res.end(JSON.stringify({ ok: false, error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds limit.' } }));

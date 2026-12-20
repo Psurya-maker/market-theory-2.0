@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useWatchlist } from '../hooks/useWatchlist';
+import { useLanguage } from '../hooks/useLanguage';
 import {
   buildOfficialExchangeLinks,
   findCuratedInstrument,
@@ -21,6 +22,7 @@ import {
 import type { ExchangeCode, SearchEquityResult } from '../types/market';
 
 export const WatchlistPage: React.FC = () => {
+  const { t } = useLanguage();
   const {
     lists,
     activeList,
@@ -99,7 +101,7 @@ export const WatchlistPage: React.FC = () => {
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white">
-            Your NSE &amp; BSE Research Watchlists
+            {t('watchlists.heading')}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans">
             Track equities cleanly with direct official NSE &amp; BSE quote/filings portals and Ratio Lab access, synced across devices when signed in.
@@ -242,7 +244,7 @@ export const WatchlistPage: React.FC = () => {
                 <span className="text-[10px] text-slate-400 hidden sm:inline truncate max-w-[140px]">
                   {s.name}
                 </span>
-                {(['NSE', 'BSE'] as const).map(ex => (
+                {s.exchanges.map(ex => (
                   <button
                     key={ex}
                     type="button"

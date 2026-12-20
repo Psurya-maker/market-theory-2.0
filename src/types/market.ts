@@ -296,6 +296,8 @@ export interface SearchEquityResult {
   sector: string;
   bseCode?: string;
   isin?: string;
+  nifty50?: boolean;
+  sensex30?: boolean;
   type: 'EQUITY' | 'INDEX';
 }
 

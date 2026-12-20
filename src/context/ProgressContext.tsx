@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { UserProgress, Bookmark, SyncStatus, QuizAttempt } from '../types';
 import { LESSONS, LEARNING_PATHS } from '../data/lessons';
 import { QUIZZES } from '../data/quizzes';
+import { recordMisconception } from '../../shared/adaptiveLearning';
 import { useAuth } from '../hooks/useAuth';
 import {
   saveProgressToCloud,
@@ -276,6 +277,37 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [commitProgressUpdate]);
 
+  const savePrePostResult = useCallback(
+    async (kind: 'pre' | 'post', score: number, total: number) => {
+      const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+      const date = new Date().toISOString();
+      const prev = progressRef.current;
+      const updated: UserProgress = {
+        ...prev,
+        ...(kind === 'pre'
+          ? { preTestResult: { score, total, percentage, date } }
+          : { postTestResult: { score, total, percentage, date } }),
+        updatedAt: date,
+      };
+      await commitProgressUpdate(updated);
+    },
+    [commitProgressUpdate]
+  );
+
+  const recordConceptMisconception = useCallback(
+    (input: { conceptTag: string; recommendedLessonId: string; explanation: string }) => {
+      const prev = progressRef.current;
+      const nextMisconceptions = recordMisconception(prev.misconceptions || {}, input);
+      const updated: UserProgress = {
+        ...prev,
+        misconceptions: nextMisconceptions,
+        updatedAt: new Date().toISOString(),
+      };
+      void commitProgressUpdate(updated);
+    },
+    [commitProgressUpdate]
+  );
+
   const isBookmarked = useCallback((targetId: string): boolean => {
     return (currentProgress.bookmarks || []).some(b => b.targetId === targetId);
   }, [currentProgress.bookmarks]);
@@ -394,6 +426,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toggleLessonCompleted,
     setCurrentLesson,
     saveQuizScore,
+    savePrePostResult,
+    recordConceptMisconception,
     resetAllProgress,
     isLessonCompleted,
     totalLessons,

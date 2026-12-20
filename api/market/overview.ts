@@ -1,4 +1,5 @@
-import { firstQueryParam, rejectNonGet, sendEnvelope } from '../_lib/http.js';
+import { firstQueryParam, rejectNonGet, sendBadRequest, sendEnvelope } from '../_lib/http.js';
+import { enforceRateLimit } from '../_lib/rateLimit.js';
 import {
   getFiiDiiFlowsFeed,
   getIndexValuationHistory,
@@ -12,7 +13,19 @@ import type { ApiRequest, ApiResponse } from '../_lib/types.js';
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (rejectNonGet(req, res)) return;
 
-  const mode = (firstQueryParam(req, 'mode') || 'overview').toLowerCase();
+  const allowed = await enforceRateLimit(req, res, {
+    namespace: 'market-overview',
+    limitPerMinute: 60,
+  });
+  if (!allowed) return;
+
+  const rawMode = firstQueryParam(req, 'mode');
+  const mode = (rawMode || 'overview').toLowerCase();
+  const VALID_MODES = new Set(['overview', 'indices', 'valuation', 'breadth', 'fiidii', 'mtf']);
+  if (rawMode && !VALID_MODES.has(mode)) {
+    sendBadRequest(res, 'INVALID_MODE', 'Unsupported market overview mode parameter.');
+    return;
+  }
 
   if (mode === 'indices') {
     const scope = firstQueryParam(req, 'scope') === 'core' ? 'core' : 'all';

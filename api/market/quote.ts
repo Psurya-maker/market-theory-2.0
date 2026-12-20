@@ -1,9 +1,11 @@
 import { firstQueryParam, rejectNonGet, sendEnvelope } from '../_lib/http.js';
+import { enforceRateLimit } from '../_lib/rateLimit.js';
 import { getStockQuote } from '../_lib/marketService.js';
 import type { ApiRequest, ApiResponse } from '../_lib/types.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (rejectNonGet(req, res)) return;
+  if (!(await enforceRateLimit(req, res, { namespace: 'market-quote', limitPerMinute: 60 }))) return;
 
   const symbol = firstQueryParam(req, 'symbol') || '';
   const exchange = firstQueryParam(req, 'exchange');

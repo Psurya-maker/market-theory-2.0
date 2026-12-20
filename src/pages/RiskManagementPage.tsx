@@ -3,13 +3,25 @@ import { Link } from 'react-router-dom';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
 import { buildTopicTutorContext } from '../lib/tutorScope';
+import { useSimulator } from '../hooks/useSimulator';
+import { useLanguage } from '../hooks/useLanguage';
+import { useAlerts } from '../hooks/useAlerts';
+import {
+  INVESTMENT_SCAM_TYPES,
+  RISK_PROFILE_QUESTIONS,
+  scoreRiskProfile,
+  simulateMarketCrash,
+} from '../../shared/riskEducation';
+import { generateRiskReportPdfBlob } from '../lib/riskPdfExport';
 import {
   ShieldAlert,
   Brain,
   ArrowRight,
   AlertTriangle,
   CheckCircle2,
-  TrendingDown
+  TrendingDown,
+  FileDown,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const RiskManagementPage: React.FC = () => {
@@ -26,6 +38,53 @@ export const RiskManagementPage: React.FC = () => {
 
   // Drawdown state
   const [customDrawdown, setCustomDrawdown] = useState<number>(30);
+
+  // R3.1 Risk Profile Questionnaire State
+  const [riskAnswers, setRiskAnswers] = useState<Record<string, number>>(() => {
+    const defaults: Record<string, number> = {};
+    for (const q of RISK_PROFILE_QUESTIONS) defaults[q.id] = 2;
+    return defaults;
+  });
+  const riskProfile = useMemo(() => scoreRiskProfile(riskAnswers), [riskAnswers]);
+
+  // R3.3 Market Crash Simulation (20% Fall on Actual Simulator Holdings)
+  const { holdingsList, state: simState } = useSimulator();
+  const { t } = useLanguage();
+  const { triggerAlert } = useAlerts();
+  const [crashPercent, setCrashPercent] = useState<number>(20);
+  const crashResult = useMemo(
+    () =>
+      simulateMarketCrash(
+        holdingsList.map(h => ({
+          symbol: h.symbol,
+          companyName: h.name,
+          shares: h.shares,
+          currentPrice: h.currentPrice,
+        })),
+        simState.cashBalance,
+        crashPercent
+      ),
+    [holdingsList, simState.cashBalance, crashPercent]
+  );
+
+  // R3.4 Downloadable Personal Risk Report PDF
+  const handleDownloadRiskPdf = () => {
+    triggerAlert('success', `Risk report (${riskProfile.category}) generated as PDF.`);
+    const blob = generateRiskReportPdfBlob({
+      generatedAtIso: new Date().toISOString(),
+      portfolioSourceLabel: 'Fictional Paper-Trading Simulator (Simulated)',
+      riskProfile,
+      crashSimulation: crashResult,
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `market-theory-risk-report-${new Date().toISOString().slice(0, 10)}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const tutorContext = useMemo(
     () =>
@@ -78,7 +137,7 @@ export const RiskManagementPage: React.FC = () => {
             CAPITAL PRESERVATION PHILOSOPHY
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
-            Risk Management & Sizing
+            {t('risk.heading')}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
             Financial survival precedes financial returns. Master mathematical loss asymmetry, risk-to-reward mechanics, systematic position sizing, and psychological emotional firewalls.
@@ -388,6 +447,203 @@ export const RiskManagementPage: React.FC = () => {
             </p>
           </div>
         </div>
+      </section>
+
+      {/* 4.5 R3.1: 10-QUESTION RISK PROFILE QUESTIONNAIRE */}
+      <section className="p-6 md:p-8 rounded-3xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-dark-border/60 pb-4">
+          <div>
+            <span className="text-xs font-mono uppercase tracking-widest text-emerald-600 dark:text-emerald-400 font-bold block mb-1">
+              R3.1 · Risk Profiling Assessment
+            </span>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white font-sans">
+              10-Question Risk Profile Questionnaire
+            </h2>
+          </div>
+          <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 font-mono text-xs">
+            <span className="text-slate-500 dark:text-slate-400">Classification: </span>
+            <strong className="text-emerald-700 dark:text-emerald-300">
+              {riskProfile.category} ({riskProfile.totalScore}/{riskProfile.maxScore})
+            </strong>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {RISK_PROFILE_QUESTIONS.map(q => (
+            <div
+              key={q.id}
+              className="p-4 rounded-2xl bg-slate-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border space-y-2"
+            >
+              <p className="text-xs font-bold text-slate-900 dark:text-white">{q.question}</p>
+              <div className="space-y-1.5">
+                {q.options.map(opt => (
+                  <label key={opt.points} className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="radio"
+                      name={q.id}
+                      checked={riskAnswers[q.id] === opt.points}
+                      onChange={() => {
+                        const nextAnswers = { ...riskAnswers, [q.id]: opt.points };
+                        setRiskAnswers(nextAnswers);
+                        const nextProfile = scoreRiskProfile(nextAnswers);
+                        triggerAlert(
+                          'info',
+                          `Risk profile assessed: ${nextProfile.category} (${nextProfile.totalScore}/${nextProfile.maxScore}).`
+                        );
+                      }}
+                      className="text-emerald-600 focus:ring-emerald-600"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border space-y-1.5 text-xs">
+          <div className="font-bold text-slate-900 dark:text-white">{riskProfile.explanation}</div>
+          <div className="text-slate-500 dark:text-slate-400">{riskProfile.limitations}</div>
+        </div>
+      </section>
+
+      {/* 4.6 R3.2: INVESTMENT SCAM AWARENESS MODULE */}
+      <section className="space-y-4">
+        <div>
+          <span className="text-xs font-mono uppercase tracking-widest text-rose-500 font-bold block mb-1">
+            R3.2 · Investor Protection
+          </span>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white font-sans">
+            Indian Investment Scam Awareness (6 Common Fraud Types)
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {INVESTMENT_SCAM_TYPES.map(scam => (
+            <div
+              key={scam.id}
+              className="p-5 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border space-y-3 shadow-sm"
+            >
+              <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>{scam.title}</span>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{scam.tactics}</p>
+              <div className="space-y-1 text-[11px]">
+                <div className="font-mono font-bold text-rose-600 dark:text-rose-400 uppercase">Warning Signs</div>
+                <ul className="list-disc pl-4 text-slate-500 dark:text-slate-400 space-y-0.5">
+                  {scam.warningSigns.map((w, i) => (
+                    <li key={i}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-1 text-[11px]">
+                <div className="font-mono font-bold text-emerald-700 dark:text-emerald-400 uppercase">Protective Action</div>
+                <ul className="list-disc pl-4 text-slate-500 dark:text-slate-400 space-y-0.5">
+                  {scam.protectiveActions.map((p, i) => (
+                    <li key={i}>{p}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4.7 R3.3 & R3.4: 20% MARKET CRASH SIMULATION + PDF REPORT DOWNLOAD */}
+      <section className="p-6 md:p-8 rounded-3xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-dark-border/60 pb-4">
+          <div>
+            <span className="text-xs font-mono uppercase tracking-widest text-amber-600 dark:text-amber-400 font-bold block mb-1">
+              R3.3 &amp; R3.4 · {crashResult.scenarioLabel}
+            </span>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white font-sans">
+              Market Crash Stress Test (-{crashResult.fallPercent}%) &amp; PDF Risk Report
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Uses your actual simulator holdings and valid reference prices. Strictly a hypothetical stress test — not a market forecast.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="text-xs font-mono text-slate-600 dark:text-slate-300 flex items-center gap-2">
+              <span>Shock %:</span>
+              <input
+                type="number"
+                min={5}
+                max={60}
+                value={crashPercent}
+                onChange={e => setCrashPercent(Math.min(60, Math.max(5, Number(e.target.value) || 20)))}
+                className="w-16 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-xs font-mono"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={handleDownloadRiskPdf}
+              className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-mono text-xs font-bold inline-flex items-center gap-2 transition-colors"
+            >
+              <FileDown className="w-4 h-4" />
+              <span>Download Risk Report (PDF)</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border">
+            <span className="text-slate-400 block">Portfolio Before Crash</span>
+            <strong className="text-lg text-slate-900 dark:text-white">
+              ₹{crashResult.beforePortfolioValue.toLocaleString('en-IN')}
+            </strong>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border">
+            <span className="text-slate-400 block">Hypothetical Value After -{crashResult.fallPercent}%</span>
+            <strong className="text-lg text-amber-600 dark:text-amber-400">
+              ₹{crashResult.afterPortfolioValue.toLocaleString('en-IN')}
+            </strong>
+          </div>
+          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
+            <span className="text-rose-600 dark:text-rose-400 block">Hypothetical Drawdown Impact</span>
+            <strong className="text-lg text-rose-600 dark:text-rose-400">
+              -₹{crashResult.totalPortfolioLoss.toLocaleString('en-IN')} (-{crashResult.totalPortfolioLossPercent}%)
+            </strong>
+          </div>
+        </div>
+
+        {crashResult.holdingImpacts.length > 0 ? (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-dark-border">
+            <table className="w-full text-left text-xs font-mono">
+              <thead className="bg-slate-50 dark:bg-dark-surface text-slate-500 border-b border-slate-200 dark:border-dark-border">
+                <tr>
+                  <th className="py-2.5 px-3">Symbol</th>
+                  <th className="py-2.5 px-3 text-right">Shares</th>
+                  <th className="py-2.5 px-3 text-right">Before</th>
+                  <th className="py-2.5 px-3 text-right">After (-{crashResult.fallPercent}%)</th>
+                  <th className="py-2.5 px-3 text-right">Impact</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-dark-border/50">
+                {crashResult.holdingImpacts.map(h => (
+                  <tr key={h.symbol}>
+                    <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">{h.symbol}</td>
+                    <td className="py-2.5 px-3 text-right">{h.shares}</td>
+                    <td className="py-2.5 px-3 text-right">₹{h.beforeValue.toLocaleString('en-IN')}</td>
+                    <td className="py-2.5 px-3 text-right">₹{h.afterValue.toLocaleString('en-IN')}</td>
+                    <td className="py-2.5 px-3 text-right font-bold text-rose-600 dark:text-rose-400">
+                      -₹{h.lossAmount.toLocaleString('en-IN')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            You currently hold 0 priced equity positions (100% cash buffer of ₹{crashResult.cashBalance.toLocaleString('en-IN')}). Place a paper trade in{' '}
+            <Link to="/simulator" className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline">
+              Paper Simulator
+            </Link>{' '}
+            to stress-test live holding exposure.
+          </p>
+        )}
       </section>
 
       {/* Quiz Shortcut */}

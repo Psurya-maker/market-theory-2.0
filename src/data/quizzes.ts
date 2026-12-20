@@ -434,5 +434,285 @@ export const QUIZZES: Quiz[] = [
         explanation: 'FOMO is the emotional urge to buy after watching an asset skyrocket. Buying near cycle peaks when excitement is highest usually results in buying from institutions who are distributing shares.'
       }
     ]
+  },
+  {
+    id: 'indian-exchanges-indices-quiz',
+    title: 'NSE, BSE & Market Indices',
+    category: 'Market Basics',
+    difficulty: 'Beginner',
+    description: 'Check your understanding of NSE vs. BSE architecture, clearing corporations, free-float weighting, and NIFTY 50 / SENSEX benchmarks.',
+    estimatedMinutes: 6,
+    questions: [
+      {
+        id: 'iei-q1',
+        question: 'Which statement accurately describes the relationship between NSE and BSE in India?',
+        options: [
+          'Only banks can trade on NSE while individuals must use BSE.',
+          'Both are SEBI-regulated national stock exchanges with electronic order matching, and most large Indian companies are dual-listed on both.',
+          'BSE only lists government bonds and never lists equity shares.',
+          'NSE and BSE set identical closing prices by law before the session opens.'
+        ],
+        correctIndex: 1,
+        explanation: 'Both the National Stock Exchange (NSE) and Bombay Stock Exchange (BSE) are regulated by SEBI and support electronic trading of equities, ETFs, and other instruments. Many large companies trade simultaneously on both exchanges.'
+      },
+      {
+        id: 'iei-q2',
+        question: 'How many constituent companies make up India’s headline SENSEX and NIFTY 50 benchmark indices respectively?',
+        options: [
+          'SENSEX: 50, NIFTY 50: 30',
+          'SENSEX: 100, NIFTY 50: 500',
+          'SENSEX: 30, NIFTY 50: 50',
+          'SENSEX: 25, NIFTY 50: 100'
+        ],
+        correctIndex: 2,
+        explanation: 'BSE SENSEX tracks 30 large, liquid Indian companies listed on BSE, while NIFTY 50 tracks 50 major companies listed on NSE.'
+      },
+      {
+        id: 'iei-q3',
+        question: 'Why do modern benchmark indices like NIFTY 50 and SENSEX use free-float market capitalization weighting?',
+        options: [
+          'To measure only the shares actually available for public trading rather than locked promoter stakes.',
+          'To give every company in the index an equal 2% fixed weight regardless of size.',
+          'To exclude dividend-paying companies from index calculations.',
+          'To prevent foreign funds from investing in Indian equities.'
+        ],
+        correctIndex: 0,
+        explanation: 'Free-float weighting excludes locked-in promoter and strategic holdings so the index reflects the investable market value accessible to public investors.'
+      },
+      {
+        id: 'iei-q4',
+        question: 'What is the role of an ISIN (e.g., INE002A01018) in Indian stock markets?',
+        options: [
+          'It is a broker’s daily brokerage fee code.',
+          'It uniquely identifies a specific security across both NSE and BSE and inside depositories like NSDL and CDSL.',
+          'It specifies the maximum dividend a company can declare in a year.',
+          'It represents a stock’s live intraday price range.'
+        ],
+        correctIndex: 1,
+        explanation: 'An International Securities Identification Number (ISIN) is a 12-character unique identifier assigned to a security so the same share is tracked consistently across NSE, BSE, and demat depositories.'
+      },
+      {
+        id: 'iei-q5',
+        question: 'What happens during a semi-annual index reconstitution of NIFTY 50 or SENSEX?',
+        options: [
+          'All existing companies are delisted from the exchange.',
+          'Companies meeting eligibility rules may enter while lower-ranked constituents exit on an announced effective date.',
+          'Every stock’s share price is reset to ₹100.',
+          'Retail investors must sell their demat holdings immediately.'
+        ],
+        correctIndex: 1,
+        explanation: 'Index committees periodically review liquidity and free-float market capitalization, adding qualifying stocks and removing outgoing constituents on a scheduled effective date.'
+      }
+    ]
+  },
+  {
+    id: 'equity-shares-ipo-quiz',
+    title: 'Equity Shares & IPO Fundamentals',
+    category: 'Market Basics',
+    difficulty: 'Beginner',
+    description: 'Assess your grasp of shareholder ownership, dividends, corporate actions, IPO pricing, and Red Herring Prospectus (RHP) disclosures.',
+    estimatedMinutes: 6,
+    questions: [
+      {
+        id: 'esi-q1',
+        question: 'What does owning an ordinary equity share of a public company represent?',
+        options: [
+          'A guaranteed fixed-interest loan repayable in 5 years.',
+          'Fractional ownership in the company, with voting rights and a claim on residual earnings/dividends.',
+          'Insurance protection against any business loss.',
+          'The right to manage the company’s daily operations personally.'
+        ],
+        correctIndex: 1,
+        explanation: 'Equity shareholders are part-owners of the business who benefit from dividends and long-term appreciation if the company succeeds, while bearing downside equity risk.'
+      },
+      {
+        id: 'esi-q2',
+        question: 'In an Indian IPO, what is the key difference between a "Fresh Issue" and an "Offer for Sale (OFS)"?',
+        options: [
+          'Fresh Issue proceeds enter the company for growth/debt reduction; OFS proceeds go to existing selling shareholders.',
+          'Fresh Issue is only for foreign investors; OFS is only for banks.',
+          'OFS creates new shares while Fresh Issue cancels old shares.',
+          'There is no difference; both terms mean the same thing.'
+        ],
+        correctIndex: 0,
+        explanation: 'A Fresh Issue creates new equity shares to raise capital directly for the company’s balance sheet, whereas an OFS lets existing shareholders sell their holdings.'
+      },
+      {
+        id: 'esi-q3',
+        question: 'Which official document contains an IPO company’s audited financials, business risks, and intended use of proceeds?',
+        options: [
+          'A social media promotional thread',
+          'The Red Herring Prospectus (RHP) filed with SEBI',
+          'A broker’s daily market newsletter',
+          'The stock’s intraday candlestick chart'
+        ],
+        correctIndex: 1,
+        explanation: 'The Red Herring Prospectus (RHP) filed with SEBI discloses business operations, financial statements, promoter details, risk factors, and how IPO proceeds will be used.'
+      },
+      {
+        id: 'esi-q4',
+        question: 'What typically happens to a company’s share price when it trades "ex-dividend" for a ₹10 per share cash dividend?',
+        options: [
+          'It is legally guaranteed to rise by ₹10.',
+          'All else equal, the share price usually adjusts downward by roughly ₹10 because that cash leaves the company.',
+          'It automatically doubles in value.',
+          'Trading is halted permanently for that stock.'
+        ],
+        correctIndex: 1,
+        explanation: 'Once a stock goes ex-dividend, new buyers no longer receive the declared dividend. Therefore, the stock price theoretically adjusts downward by approximately the dividend amount.'
+      },
+      {
+        id: 'esi-q5',
+        question: 'Which statement best describes a bonus share issue (e.g., 1:1 bonus)?',
+        options: [
+          'It gives free wealth that immediately doubles total portfolio value.',
+          'It issues additional shares from reserves and reduces the per-share price proportionately, leaving total value unchanged.',
+          'It forces shareholders to pay extra cash to keep existing shares.',
+          'It removes the company from the NSE/BSE exchange.'
+        ],
+        correctIndex: 1,
+        explanation: 'A 1:1 bonus doubles your share count by capitalizing reserves while cutting the price per share roughly in half, keeping overall market value unchanged immediately upon adjustment.'
+      }
+    ]
+  },
+  {
+    id: 'trend-volume-quiz',
+    title: 'Moving Averages & Volume Confirmation',
+    category: 'Technical Analysis',
+    difficulty: 'Intermediate',
+    description: 'Validate your skill in using SMA/EMA trend filters, Golden/Death Crosses, and trading volume to distinguish conviction from noise.',
+    estimatedMinutes: 6,
+    questions: [
+      {
+        id: 'tv-q1',
+        question: 'Why does a 20-day Simple Moving Average (SMA) lag behind abrupt price reversals?',
+        options: [
+          'Because it only updates once every calendar year.',
+          'Because it assigns equal historical weight to each of the past 20 closing prices.',
+          'Because it ignores closing prices entirely.',
+          'Because exchanges delay moving average updates by 30 days.'
+        ],
+        correctIndex: 1,
+        explanation: 'An SMA averages all N past periods equally, making it smooth and effective for filtering noise, at the cost of reacting more slowly to sudden price shifts.'
+      },
+      {
+        id: 'tv-q2',
+        question: 'When the 50-day moving average crosses BELOW the 200-day moving average, what is the crossover called?',
+        options: [
+          'Golden Cross',
+          'Death Cross',
+          'Dividend Cross',
+          'Volume Breakout'
+        ],
+        correctIndex: 1,
+        explanation: 'A Death Cross occurs when the shorter 50-day moving average crosses below the longer 200-day moving average, signaling weakening intermediate momentum relative to the long-term trend.'
+      },
+      {
+        id: 'tv-q3',
+        question: 'Which market condition typically causes moving-average crossover strategies to suffer repeated small losses ("whipsaws")?',
+        options: [
+          'A smooth, sustained multi-quarter uptrend.',
+          'A choppy, sideways range-bound market with frequent direction reversals.',
+          'A trading holiday when exchanges are closed.',
+          'An annual dividend announcement.'
+        ],
+        correctIndex: 1,
+        explanation: 'Trend-following crossovers work best in trending regimes; in sideways, choppy markets price repeatedly crosses the averages, producing false signals (whipsaws).'
+      },
+      {
+        id: 'tv-q4',
+        question: 'A stock breaks below major support accompanied by trading volume 3x its 20-day average. What does high volume imply?',
+        options: [
+          'Strong participation and conviction behind the breakdown rather than a low-liquidity blip.',
+          'That nobody is willing to sell the stock.',
+          'An error in the exchange order book.',
+          'That the stock must immediately hit a new all-time high.'
+        ],
+        correctIndex: 0,
+        explanation: 'Elevated volume validates price moves because a large number of shares changed hands at the new lower level, signaling broad seller conviction.'
+      },
+      {
+        id: 'tv-q5',
+        question: 'In a healthy uptrend, what pattern of price and volume generally indicates stronger demand?',
+        options: [
+          'Advancing days with expanding volume and pullbacks on lighter volume.',
+          'Advancing days with zero volume and sharp crashes on light volume.',
+          'Volume never relates to supply and demand.',
+          'Declining prices with steadily falling volume forever.'
+        ],
+        correctIndex: 0,
+        explanation: 'Higher volume on upward swings combined with lower volume during minor pullbacks suggests buyers are more aggressive than profit-takers.'
+      }
+    ]
+  },
+  {
+    id: 'psychology-strategies-quiz',
+    title: 'Market Psychology & Strategy Frameworks',
+    category: 'Risk & Portfolio',
+    difficulty: 'Advanced',
+    description: 'Examine behavioral biases, overfitting risks, journaling discipline, and how to evaluate rule-based educational frameworks honestly.',
+    estimatedMinutes: 6,
+    questions: [
+      {
+        id: 'ps-q1',
+        question: 'What is "Confirmation Bias" when researching a stock you already own?',
+        options: [
+          'Checking official audited NSE/BSE filings before forming an opinion.',
+          'Actively seeking news that supports your existing view while dismissing contradictory financial evidence.',
+          'Comparing valuation ratios across industry peers.',
+          'Rebalancing a portfolio once a year.'
+        ],
+        correctIndex: 1,
+        explanation: 'Confirmation bias leads investors to cherry-pick bullish headlines that validate their position and ignore balance-sheet warnings or weakening fundamentals.'
+      },
+      {
+        id: 'ps-q2',
+        question: 'What is "Loss Aversion" in behavioral finance?',
+        options: [
+          'The mathematical proof that stocks never lose value.',
+          'The psychological tendency for losses to feel roughly twice as painful as equivalent gains feel rewarding.',
+          'A government tax credit on capital losses.',
+          'A type of limit order placed below the market price.'
+        ],
+        correctIndex: 1,
+        explanation: 'Prospect theory shows that losing ₹10,000 generally causes greater emotional distress than gaining ₹10,000 provides pleasure, tempting traders to avoid realizing necessary losses.'
+      },
+      {
+        id: 'ps-q3',
+        question: 'Why is "curve-fitting" (overfitting) a backtested strategy dangerous?',
+        options: [
+          'It guarantees identical future returns in live markets.',
+          'Tuning rules excessively to match past noise creates impressive historical results that often break down on unseen future data.',
+          'It prevents you from using moving averages.',
+          'It reduces brokerage fees to zero.'
+        ],
+        correctIndex: 1,
+        explanation: 'An overfitted strategy memorizes historical quirks rather than capturing a durable market effect, leading to poor out-of-sample performance.'
+      },
+      {
+        id: 'ps-q4',
+        question: 'What is the primary educational value of keeping a structured trade & learning journal?',
+        options: [
+          'Predicting exact future Nifty 50 closing prices with certainty.',
+          'Documenting thesis, entry/exit criteria, risk size, and emotions so repeated decision errors can be measured and corrected.',
+          'Avoiding regulatory disclosures.',
+          'Eliminating all market risk completely.'
+        ],
+        correctIndex: 1,
+        explanation: 'A journal turns subjective memories into reviewable records, helping learners separate sound process decisions from random short-term luck.'
+      },
+      {
+        id: 'ps-q5',
+        question: 'What is "Recency Bias" during a prolonged bull market?',
+        options: [
+          'Assuming recent strong gains will continue indefinitely and ignoring historical drawdown cycles.',
+          'Studying 10-year historical P/E medians before investing.',
+          'Calculating position size based on maximum drawdown.',
+          'Diversifying across defensive and cyclical sectors.'
+        ],
+        correctIndex: 0,
+        explanation: 'Recency bias causes participants to overweight the latest few months of returns, underestimating volatility and mean-reversion risks.'
+      }
+    ]
   }
 ];

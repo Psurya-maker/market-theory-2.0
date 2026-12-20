@@ -1,17 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { LEARNING_PATHS, LESSONS } from '../data/lessons';
+import { LEARNING_MODULES } from '../data/learningModules';
+import { QUIZZES } from '../data/quizzes';
 import { LessonCard } from '../components/learn/LessonCard';
 import { useProgress } from '../hooks/useProgress';
+import { useLanguage } from '../hooks/useLanguage';
 import { AiTutorTriggerButton } from '../components/tutor/AiTutorTriggerButton';
 import { buildLearningCenterTutorContext } from '../lib/tutorScope';
-import { BookOpen, CheckCircle2 } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export const LearnPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedPath = searchParams.get('path') || 'all';
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all');
-  const { completedLessonsCount, totalLessons, getPathProgress } = useProgress();
+  const { progress, completedLessonsCount, totalLessons, getPathProgress } = useProgress();
+  const { t } = useLanguage();
   const tutorContext = useMemo(
     () => buildLearningCenterTutorContext(selectedPath),
     [selectedPath]
@@ -43,7 +47,7 @@ export const LearnPage: React.FC = () => {
             SYSTEMATIC 18-CHAPTER CURRICULUM
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 dark:text-white">
-            Curriculum Syllabus
+            {t('learn.syllabus')}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
             Follow structured pedagogical tracks from beginner exchange mechanics to technical oscillators, balance sheet forensics, and asymmetric risk management.
@@ -174,6 +178,76 @@ export const LearnPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Structured Learning Modules (9 Modules · Each with 5+ Question Quiz) */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white">
+              Structured Modules &amp; Paired Quizzes (9 Modules)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-sans">
+              All 18 curriculum chapters organized into 9 focused modules, each paired with its own 5–8 question assessment quiz.
+            </p>
+          </div>
+          <Link
+            to="/quizzes"
+            className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 shrink-0"
+          >
+            <span>Open Quiz Center</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {LEARNING_MODULES.filter(m => selectedPath === 'all' || m.pathId === selectedPath).map(mod => {
+            const doneCount = mod.lessonIds.filter(id => progress.completedLessons.includes(id)).length;
+            const quiz = QUIZZES.find(q => q.id === mod.quizId);
+            const bestScore = progress.quizScores[mod.quizId];
+            const isModuleComplete = doneCount === mod.lessonIds.length;
+
+            return (
+              <div
+                key={mod.id}
+                className="p-4 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <span className="font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                      Module {mod.order} · {mod.difficulty}
+                    </span>
+                    <span className={isModuleComplete ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500'}>
+                      {doneCount}/{mod.lessonIds.length} Lessons
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-serif font-bold text-slate-900 dark:text-white">
+                    {mod.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 font-sans leading-relaxed">
+                    {mod.summary}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200 dark:border-dark-border/60 text-xs font-mono">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                    <Award className="w-3.5 h-3.5 text-amber-500" />
+                    {bestScore
+                      ? `Quiz: ${bestScore.percentage}%`
+                      : `${quiz?.questions.length ?? 5} Qs`}
+                  </span>
+                  <Link
+                    to={`/quizzes/${mod.quizId}`}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0B192C] dark:bg-emerald-700 text-white font-bold text-[11px] hover:opacity-90"
+                  >
+                    <span>{bestScore ? 'Retake Quiz' : 'Module Quiz'}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Lessons Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

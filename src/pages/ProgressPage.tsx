@@ -4,6 +4,7 @@ import { useProgress } from '../hooks/useProgress';
 import { useSimulator } from '../hooks/useSimulator';
 import { LEARNING_PATHS } from '../data/lessons';
 import { QUIZZES } from '../data/quizzes';
+import { computeLearningGain, getDetectedMisconceptions } from '../../shared/adaptiveLearning';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import {
   Award,
@@ -222,6 +223,90 @@ export const ProgressPage: React.FC = () => {
               })}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* 3.5 PRE/POST TEST LEARNING GAIN & DETECTED MISCONCEPTIONS (R2.3, R2.4) */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border space-y-3">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white font-sans">
+            Pre-Test &amp; Post-Test Learning Gain
+          </h2>
+          {progress.preTestResult && progress.postTestResult ? (
+            (() => {
+              const gain = computeLearningGain(
+                progress.preTestResult.percentage,
+                progress.postTestResult.percentage
+              );
+              return (
+                <div className="space-y-2 text-xs font-mono">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Pre-Test Score:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{gain.preScorePercent}%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Post-Test Score:</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{gain.postScorePercent}%</span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-slate-100 dark:border-dark-border">
+                    <span className="text-slate-500">Measured Gain:</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      {gain.absoluteGainPercent >= 0 ? '+' : ''}
+                      {gain.absoluteGainPercent}%
+                    </span>
+                  </div>
+                </div>
+              );
+            })()
+          ) : (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Complete both the Pre-Test and Post-Test on the{' '}
+              <Link to="/quizzes" className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline">
+                Quiz Center
+              </Link>{' '}
+              to measure your learning improvement.
+            </p>
+          )}
+        </div>
+
+        <div className="p-6 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border space-y-3">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white font-sans">
+            Detected Misconceptions &amp; Recommended Lessons
+          </h2>
+          {(() => {
+            const items = getDetectedMisconceptions(progress.misconceptions || {});
+            if (items.length === 0) {
+              return (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  No recurring misconceptions detected yet. Incorrect quiz answers will appear here with targeted explanations and lesson links.
+                </p>
+              );
+            }
+            return (
+              <div className="space-y-2.5">
+                {items.slice(0, 4).map(m => (
+                  <div
+                    key={m.conceptTag}
+                    className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between font-mono font-bold">
+                      <span className="text-amber-700 dark:text-amber-300">{m.conceptTag}</span>
+                      <span className="text-[10px] text-slate-500">
+                        {m.wrongCount} miss{m.wrongCount === 1 ? '' : 'es'} ({m.severity})
+                      </span>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-300">{m.explanation}</p>
+                    <Link
+                      to={`/learn/${m.recommendedLessonId}`}
+                      className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
+                    >
+                      Review Recommended Lesson <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       </section>
 

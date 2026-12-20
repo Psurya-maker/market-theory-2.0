@@ -16,13 +16,18 @@ import {
   getUserProfileFromCloud,
   deleteUserDataFromCloud
 } from '../lib/syncService';
+import {
+  emitSafeAuditEvent,
+  fetchServerVerifiedRole,
+  getActiveFirebaseIdToken,
+} from '../lib/auditClient';
 import { clearUserCachedData, purgeLegacySharedStorageKeys } from '../lib/userStorage';
-import { UserProfile } from '../types';
+import { executeAccountDeletionFlow } from '../lib/accountDeletion';
+import { UserProfile, UserRole } from '../types';
 import { AuthContext } from './authContextStore';
 
-// Local fallback user storage key when Firebase API keys are not yet configured in .env
+// Local demo session key ONLY when Firebase API keys are not configured (zero passwords stored)
 const LOCAL_AUTH_STORAGE_KEY = 'market_theory_local_auth_user_v1';
-const LOCAL_USERS_DB_KEY = 'market_theory_local_users_db_v1';
 
 function readInitialLocalSession(): UserProfile | null {
   purgeLegacySharedStorageKeys();
@@ -42,6 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [initialLocal] = useState<UserProfile | null>(() => readInitialLocalSession());
   const [user, setUser] = useState<User | UserProfile | null>(initialLocal);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(initialLocal);
+  const [role, setRole] = useState<UserRole>('learner');
   const [loading, setLoading] = useState<boolean>(Boolean(isFirebaseConfigured && auth));
   const [authError, setAuthError] = useState<string | null>(null);
   const [logoutNonce, setLogoutNonce] = useState<number>(0);
@@ -92,29 +98,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
-        const cloudProfile = await getUserProfileFromCloud(firebaseUser.uid);
+        const [cloudProfile, token] = await Promise.all([
+          getUserProfileFromCloud(firebaseUser.uid),
+          firebaseUser.getIdToken().catch(() => null),
+        ]);
+        const verifiedRole = await fetchServerVerifiedRole(token);
         if (seq !== authSeqRef.current) return;
 
+        setRole(verifiedRole);
         if (cloudProfile) {
           setUser(firebaseUser);
-          setUserProfile(cloudProfile);
+          setUserProfile({ ...cloudProfile, role: verifiedRole });
         } else {
           const newProfile: UserProfile = {
             uid: firebaseUser.uid,
             displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Market Learner',
             email: firebaseUser.email || '',
             photoURL: firebaseUser.photoURL || null,
+            role: 'learner',
             createdAt: new Date().toISOString(),
             lastLoginAt: new Date().toISOString()
           };
           await saveUserProfileToCloud(newProfile, { preserveExistingCreatedAt: true });
           if (seq !== authSeqRef.current) return;
           setUser(firebaseUser);
-          setUserProfile(newProfile);
+          setUserProfile({ ...newProfile, role: verifiedRole });
         }
       } else {
         setUser(null);
         setUserProfile(null);
+        setRole('learner');
       }
 
       if (seq === authSeqRef.current) {
@@ -135,17 +148,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       manualAuthInFlightRef.current = true;
       try {
         const cred = await signInWithEmailAndPassword(auth, email, pass);
-        const existingCloud = await getUserProfileFromCloud(cred.user.uid);
+        const [existingCloud, token] = await Promise.all([
+          getUserProfileFromCloud(cred.user.uid),
+          cred.user.getIdToken().catch(() => null),
+        ]);
+        const verifiedRole = await fetchServerVerifiedRole(token);
         const profile: UserProfile = {
           uid: cred.user.uid,
           displayName: existingCloud?.displayName || cred.user.displayName || email.split('@')[0],
           email: cred.user.email,
           photoURL: cred.user.photoURL,
+          role: verifiedRole,
           createdAt: existingCloud?.createdAt || new Date().toISOString(),
           lastLoginAt: new Date().toISOString()
         };
         await saveUserProfileToCloud(profile, { preserveExistingCreatedAt: true });
+        void emitSafeAuditEvent('AUTH_LOGIN_SUCCESS', `users/${cred.user.uid}`, { method: 'password' }, token);
         if (seq <= authSeqRef.current) {
+          setRole(verifiedRole);
           setUser(cred.user);
           setUserProfile(profile);
         }
@@ -158,42 +178,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         manualAuthInFlightRef.current = false;
       }
     } else {
-      try {
-        const usersDbStr = localStorage.getItem(LOCAL_USERS_DB_KEY) || '[]';
-        const usersDb = JSON.parse(usersDbStr) as Array<{
-          uid: string;
-          displayName: string;
-          email: string;
-          password: string;
-          createdAt: string;
-        }>;
-        const existing = usersDb.find(u => u.email.toLowerCase() === email.toLowerCase());
-
-        if (!existing || existing.password !== pass) {
-          const msg = 'Invalid email or password. Please verify your credentials.';
-          setAuthError(msg);
-          setLoading(false);
-          throw new Error(msg);
-        }
-
-        const profile: UserProfile = {
-          uid: existing.uid,
-          displayName: existing.displayName,
-          email: existing.email,
-          photoURL: null,
-          createdAt: existing.createdAt,
-          lastLoginAt: new Date().toISOString()
-        };
-
-        localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(profile));
-        setUser(profile);
-        setUserProfile(profile);
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Sign-in failed.';
-        setAuthError(msg);
-        setLoading(false);
-        throw err;
-      }
+      const msg =
+        'Email/password authentication requires Firebase Authentication configuration in .env. Use the passwordless Demo Learner login when running without Firebase keys.';
+      setAuthError(msg);
+      setLoading(false);
+      throw new Error(msg);
     }
     setLoading(false);
   };
@@ -211,16 +200,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (name && cred.user) {
           await updateProfile(cred.user, { displayName: name });
         }
+        const token = await cred.user.getIdToken().catch(() => null);
         const profile: UserProfile = {
           uid: cred.user.uid,
           displayName: name || email.split('@')[0],
           email: cred.user.email,
           photoURL: null,
+          role: 'learner',
           createdAt: new Date().toISOString(),
           lastLoginAt: new Date().toISOString()
         };
         await saveUserProfileToCloud(profile);
+        void emitSafeAuditEvent('AUTH_REGISTER_SUCCESS', `users/${cred.user.uid}`, { method: 'password' }, token);
         if (seq <= authSeqRef.current) {
+          setRole('learner');
           setUser(cred.user);
           setUserProfile(profile);
         }
@@ -233,54 +226,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         manualAuthInFlightRef.current = false;
       }
     } else {
-      try {
-        const usersDbStr = localStorage.getItem(LOCAL_USERS_DB_KEY) || '[]';
-        const usersDb = JSON.parse(usersDbStr) as Array<{
-          uid: string;
-          displayName: string;
-          email: string;
-          password: string;
-          createdAt: string;
-        }>;
-        const existing = usersDb.find(u => u.email.toLowerCase() === email.toLowerCase());
-
-        if (existing) {
-          const msg = 'An account with this email already exists. Try signing in instead.';
-          setAuthError(msg);
-          setLoading(false);
-          throw new Error(msg);
-        }
-
-        const newUid = `local_user_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-        const newRecord = {
-          uid: newUid,
-          displayName: name || email.split('@')[0],
-          email: email.toLowerCase(),
-          password: pass,
-          createdAt: new Date().toISOString()
-        };
-
-        usersDb.push(newRecord);
-        localStorage.setItem(LOCAL_USERS_DB_KEY, JSON.stringify(usersDb));
-
-        const profile: UserProfile = {
-          uid: newUid,
-          displayName: newRecord.displayName,
-          email: newRecord.email,
-          photoURL: null,
-          createdAt: newRecord.createdAt,
-          lastLoginAt: new Date().toISOString()
-        };
-
-        localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(profile));
-        setUser(profile);
-        setUserProfile(profile);
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Sign-up failed.';
-        setAuthError(msg);
-        setLoading(false);
-        throw err;
-      }
+      const msg =
+        'Account registration requires Firebase Authentication so passwords are securely hashed by Firebase. Use the Demo Learner sign-in for offline exploration.';
+      setAuthError(msg);
+      setLoading(false);
+      throw new Error(msg);
     }
     setLoading(false);
   };
@@ -295,17 +245,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       manualAuthInFlightRef.current = true;
       try {
         const res = await signInWithPopup(auth, googleProvider);
-        const existingCloud = await getUserProfileFromCloud(res.user.uid);
+        const [existingCloud, token] = await Promise.all([
+          getUserProfileFromCloud(res.user.uid),
+          res.user.getIdToken().catch(() => null),
+        ]);
+        const verifiedRole = await fetchServerVerifiedRole(token);
         const profile: UserProfile = {
           uid: res.user.uid,
           displayName: existingCloud?.displayName || res.user.displayName || 'Google Learner',
           email: res.user.email,
           photoURL: res.user.photoURL,
+          role: verifiedRole,
           createdAt: existingCloud?.createdAt || new Date().toISOString(),
           lastLoginAt: new Date().toISOString()
         };
         await saveUserProfileToCloud(profile, { preserveExistingCreatedAt: true });
+        void emitSafeAuditEvent('AUTH_LOGIN_SUCCESS', `users/${res.user.uid}`, { method: 'google' }, token);
         if (seq <= authSeqRef.current) {
+          setRole(verifiedRole);
           setUser(res.user);
           setUserProfile(profile);
         }
@@ -323,10 +280,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         displayName: 'Google Demo Learner',
         email: 'learner.google@example.com',
         photoURL: null,
+        role: 'learner',
         createdAt: new Date().toISOString(),
         lastLoginAt: new Date().toISOString()
       };
       localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(simulatedProfile));
+      setRole('learner');
       setUser(simulatedProfile);
       setUserProfile(simulatedProfile);
     }
@@ -340,6 +299,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(true);
 
     if (isFirebaseConfigured && auth) {
+      const token = await getActiveFirebaseIdToken();
+      if (token && signingOutUid) {
+        await emitSafeAuditEvent('AUTH_LOGOUT', `users/${signingOutUid}`, undefined, token);
+      }
       await signOut(auth);
       // In live Firebase mode, Firestore holds authoritative data; remove local cache of signed-out UID
       clearUserCachedData(signingOutUid);
@@ -349,6 +312,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     purgeLegacySharedStorageKeys();
     setUser(null);
     setUserProfile(null);
+    setRole('learner');
     setLogoutNonce(n => n + 1);
     setLoading(false);
   };
@@ -380,6 +344,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserProfile(updated);
       if (isFirebaseConfigured) {
         await saveUserProfileToCloud(updated);
+        void emitSafeAuditEvent('ACCOUNT_DISPLAY_NAME_UPDATED', `users/${updated.uid}`);
       } else {
         localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(updated));
       }
@@ -387,16 +352,71 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // 7. Delete Account
-  const deleteAccount = async (): Promise<void> => {
+  const deleteAccount = async () => {
     const currentUid = userProfile?.uid || (user as { uid?: string } | null)?.uid || null;
-    if (currentUid && isFirebaseConfigured) {
-      await deleteUserDataFromCloud(currentUid);
-      if (auth && auth.currentUser) {
-        await deleteUser(auth.currentUser);
-      }
-    }
-    clearUserCachedData(currentUid);
-    await signOutUser();
+    return await executeAccountDeletionFlow({
+      uid: currentUid,
+      isFirebaseConfigured: Boolean(isFirebaseConfigured && auth),
+      lastSignInTime: auth?.currentUser?.metadata?.lastSignInTime || null,
+      getIdToken: async () => {
+        if (!auth?.currentUser) return null;
+        try {
+          return await auth.currentUser.getIdToken(true);
+        } catch {
+          return null;
+        }
+      },
+      emitAudit: async token => {
+        if (!currentUid) return;
+        await emitSafeAuditEvent('ACCOUNT_DELETED', `users/${currentUid}`, undefined, token);
+      },
+      deleteLeaderboardEntries: async token => {
+        const warnings: string[] = [];
+        for (const mode of ['FICTIONAL_SIM', 'REAL_EOD_PAPER'] as const) {
+          try {
+            const res = await fetch(`/api/leaderboard?mode=${mode}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok) {
+              warnings.push(`Leaderboard (${mode}) cleanup returned HTTP ${res.status}.`);
+            }
+          } catch {
+            warnings.push(`Leaderboard (${mode}) cleanup request failed.`);
+          }
+        }
+        return warnings;
+      },
+      deleteAiConsent: async token => {
+        try {
+          const res = await fetch('/api/ai/consent?purge=true', {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) {
+            return [`AI consent record cleanup returned HTTP ${res.status}.`];
+          }
+          return [];
+        } catch {
+          return ['AI consent record cleanup request failed.'];
+        }
+      },
+      deleteCloudData: deleteUserDataFromCloud,
+      deleteAuthUser: async () => {
+        if (auth?.currentUser) {
+          await deleteUser(auth.currentUser);
+        }
+      },
+      clearLocalCache: clearUserCachedData,
+      signOutCleanup: async () => {
+        localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
+        purgeLegacySharedStorageKeys();
+        setUser(null);
+        setUserProfile(null);
+        setRole('learner');
+        setLogoutNonce(n => n + 1);
+      },
+    });
   };
 
   const resolvedUid = userProfile?.uid || (user as { uid?: string } | null)?.uid || null;
@@ -407,6 +427,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         userProfile,
         uid: resolvedUid,
+        role,
+        isAdmin: role === 'admin',
         isAuthenticated: Boolean(resolvedUid),
         isAuthReady: !loading,
         loading,

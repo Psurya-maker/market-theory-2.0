@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../../hooks/useLanguage';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export const Footer: React.FC = () => {
+  const { t } = useLanguage();
   return (
     <footer className="w-full bg-[#060B14] text-slate-300 border-t border-[#1C3054] mt-10 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-3">
@@ -24,7 +26,7 @@ export const Footer: React.FC = () => {
               </span>
             </Link>
             <p className="text-xs text-slate-400 font-sans">
-              Indian financial education &amp; attributed NSE/BSE analysis — zero brokerage, zero paid feeds.
+              {t('footer.tagline')}
             </p>
           </div>
 
@@ -33,19 +35,19 @@ export const Footer: React.FC = () => {
             className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono text-[11px] text-slate-300 shrink-0"
           >
             <Link to="/markets" className="hover:text-emerald-400 transition-colors">
-              Markets
+              {t('nav.markets')}
             </Link>
             <Link to="/learn" className="hover:text-emerald-400 transition-colors">
-              Learning
+              {t('nav.learn')}
             </Link>
             <Link to="/simulator" className="hover:text-emerald-400 transition-colors">
-              Simulator
+              {t('nav.simulator')}
             </Link>
             <Link to="/about" className="hover:text-emerald-400 transition-colors">
-              Data Provenance
+              {t('footer.provenance')}
             </Link>
             <Link to="/about#disclaimer" className="hover:text-emerald-400 transition-colors">
-              Legal Disclaimer
+              {t('footer.disclaimer')}
             </Link>
           </nav>
         </div>

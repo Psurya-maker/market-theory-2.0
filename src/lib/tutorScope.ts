@@ -1,3 +1,10 @@
+import { matchPlatformKnowledgeOffline } from '../../shared/platformKnowledge';
+import {
+  getTutorFallbackLead,
+  resolveTutorResponseLanguage,
+  type TutorLanguagePreference,
+  type TutorResponseLanguage,
+} from '../../shared/tutorLanguage';
 import { GLOSSARY_TERMS } from '../data/glossary';
 import { LEARNING_PATHS, LESSONS } from '../data/lessons';
 import { CURATED_EQUITY_UNIVERSE, CURATED_INDEX_UNIVERSE } from '../data/nseBseUniverse';
@@ -300,46 +307,95 @@ export function buildQuizTutorContext(
  */
 export function buildOfflineVerifiedExtract(
   context: TutorContextPayload,
-  question: string
+  question: string,
+  options: {
+    languagePreference?: TutorLanguagePreference;
+    fallbackLanguage?: TutorResponseLanguage;
+  } = {}
 ): string {
+  const lang = resolveTutorResponseLanguage({
+    question,
+    manualPreference: options.languagePreference,
+    fallbackLanguage: options.fallbackLanguage || 'en',
+  }).language;
+
+  const platformReply = matchPlatformKnowledgeOffline(question, {
+    userSummary: context.userSummary,
+    routeTitle: context.lessonTitle,
+    language: lang,
+  });
+  if (platformReply) {
+    const suffix =
+      lang === 'te'
+        ? '_(ఆఫ్‌లైన్ ధృవీకరించిన ప్లాట్‌ఫామ్ & స్టడీ నోట్స్ — ప్రస్తుతం లైవ్ AI అందుబాటులో లేదు.)_'
+        : lang === 'hi'
+          ? '_(ऑफ़लाइन सत्यापित प्लेटफ़ॉर्म और स्टडी नोट्स — अभी लाइव AI उपलब्ध नहीं है।)_'
+          : '_(Offline Verified Platform & Study Notes — live conversational AI is currently unavailable.)_';
+    return `${platformReply}\n\n${suffix}`;
+  }
+
   const tokens = tokenizeKeywords(question);
-  const matchingTerms = (context.glossaryTerms || []).filter(g => {
+  const routeMatchingTerms = (context.glossaryTerms || []).filter(g => {
     const hay = `${g.term} ${g.shortDef}`.toLowerCase();
     return tokens.some(t => hay.includes(t));
   });
+  const matchingTerms =
+    routeMatchingTerms.length > 0 ? routeMatchingTerms : findMatchingGlossaryTerms(question, 3);
 
   const matchingTakeaways = (context.keyTakeaways || []).filter(item =>
     tokens.some(t => item.toLowerCase().includes(t))
   );
 
-  const lines: string[] = [
-    `Verified Lesson Extract (Offline — AI Model Unavailable) for "${context.lessonTitle}":`,
-  ];
+  const headerLine =
+    lang === 'te'
+      ? `ధృవీకరించిన స్టడీ నోట్స్ (ఆఫ్‌లైన్ — "${context.lessonTitle}"):`
+      : lang === 'hi'
+        ? `सत्यापित स्टडी नोट्स (ऑफ़लाइन — "${context.lessonTitle}"):`
+        : `Verified Study Notes (Offline — Live AI Unavailable) for "${context.lessonTitle}":`;
+  const lines: string[] = [headerLine];
 
   if (context.quizQuestion) {
     lines.push(
       `Quiz Question: ${context.quizQuestion.question}`,
       `Verified Answer: ${context.quizQuestion.correctOption}`,
-      `Curriculum Explanation: ${context.quizQuestion.explanation}`
+      `Curriculum Explanation: ${context.quizQuestion.explanation}`,
+      `Source: Market Theory Quiz — ${context.quizQuestion.quizTitle}`
     );
   } else if (matchingTerms.length > 0 || matchingTakeaways.length > 0) {
     if (matchingTerms.length > 0) {
+      const glossaryHeading =
+        lang === 'te'
+          ? 'సరిపోలిన పాఠ్య పదకోశ నిర్వచనాలు (Matched Glossary):'
+          : lang === 'hi'
+            ? 'संबंधित पाठ्यक्रम शब्दावली परिभाषाएँ (Matched Glossary):'
+            : 'Matched Curriculum Glossary Definitions:';
       lines.push(
         '',
-        'Matched Curriculum Glossary Definitions:',
+        glossaryHeading,
         ...matchingTerms.slice(0, 3).map(g => {
           const formulaPart = g.formula ? ` Formula: ${g.formula}.` : '';
-          return `• ${g.term}: ${g.shortDef}${formulaPart}`;
-        })
+          const exPart = g.realWorldExample ? ` Example: ${g.realWorldExample}` : '';
+          return `• ${g.term}: ${g.shortDef}${formulaPart}${exPart}`;
+        }),
+        `Source: Market Theory Glossary (${matchingTerms.slice(0, 3).map(g => g.term).join(', ')})`
       );
     }
     if (matchingTakeaways.length > 0) {
-      lines.push('', 'Matched Chapter Takeaways:', ...matchingTakeaways.slice(0, 4).map(t => `• ${t}`));
+      const takeawayHeading =
+        lang === 'te'
+          ? 'పాఠంలోని ముఖ్య అంశాలు:'
+          : lang === 'hi'
+            ? 'पाठ के मुख्य बिंदु:'
+            : 'Matched Chapter Takeaways:';
+      lines.push(
+        '',
+        takeawayHeading,
+        ...matchingTakeaways.slice(0, 4).map(t => `• ${t}`),
+        `Source: Market Theory Lesson — ${context.lessonTitle}`
+      );
     }
   } else {
-    lines.unshift(
-      "I couldn't verify this answer from the available lesson material. Let me explain what is confirmed and what needs further verification."
-    );
+    lines.unshift(getTutorFallbackLead(lang));
     if (context.sectionContent) {
       lines.push(
         '',
@@ -356,10 +412,13 @@ export function buildOfflineVerifiedExtract(
     }
   }
 
-  lines.push(
-    '',
-    'Note: Configure a server-side GEMINI_API_KEY in .env / Vercel Environment Variables to unlock interactive conversational AI answers.'
-  );
+  const noteLine =
+    lang === 'te'
+      ? 'గమనిక: ప్రస్తుతం లైవ్ AI అందుబాటులో లేదు; ఈ సమాధానం ధృవీకరించిన Market Theory పాఠ్య మరియు ప్లాట్‌ఫామ్ నోట్స్ నుండి ఇవ్వబడింది.'
+      : lang === 'hi'
+        ? 'नोट: अभी लाइव AI उपलब्ध नहीं है; यह उत्तर सत्यापित Market Theory पाठ्यक्रम और प्लेटफ़ॉर्म नोट्स से दिया गया है।'
+        : 'Note: Live AI responses are currently unavailable; this answer was compiled from verified Market Theory curriculum and platform notes.';
+  lines.push('', noteLine);
   return lines.join('\n');
 }
 
@@ -472,7 +531,7 @@ export function buildRouteTutorContext(pathname: string, search = ''): TutorCont
       contextKey: quiz ? `quiz-center:${quiz.id}` : 'quiz-center',
       contextType: 'quiz',
       lessonTitle: quiz ? `${quiz.title} (Quiz Practice)` : 'Quiz Center · Assessment Prep',
-      pathTitle: quiz ? `${quiz.category} (${quiz.difficulty})` : '5 Curriculum Quizzes',
+      pathTitle: quiz ? `${quiz.category} (${quiz.difficulty})` : '9 Curriculum Quizzes',
       learningObjectives: quiz
         ? [quiz.description, `${quiz.questions.length} conceptual multiple-choice questions`]
         : QUIZZES.map(q => `${q.title} (${q.difficulty}, ${q.questions.length} Qs)`),
@@ -525,19 +584,132 @@ export function buildRouteTutorContext(pathname: string, search = ''): TutorCont
   }
 
   if (cleanPath === '/simulator') {
-    return buildTopicTutorContext({
-      topicKey: 'paper-simulator',
-      title: 'Virtual Paper-Trading Simulator (Simulated Market Universe)',
-      subtitle:
-        'Practice portfolio sizing, average buy price, realized/unrealized P&L, and diversification using fictional corporations (not real NSE/BSE quotes).',
-      relatedLessonIds: ['risk-and-reward', 'portfolio-diversification', 'stocks-and-shares'],
-      glossaryKeywords: ['Diversification', 'Risk-to-Reward', 'Market Capitalization', 'EPS', 'P/E Ratio'],
-      suggestedQuestions: [
-        'How is Average Buy Price and Unrealized P&L calculated in a portfolio?',
-        'How should I diversify ₹10,00,000 of virtual capital across sectors?',
-        'What is the difference between realized and unrealized profit/loss?',
+    return {
+      ...buildTopicTutorContext({
+        topicKey: 'paper-simulator',
+        title: 'Virtual Paper-Trading Simulator (Simulated Market Universe)',
+        subtitle:
+          'Practice portfolio sizing, average buy price, realized/unrealized P&L, and diversification using fictional corporations (not real NSE/BSE quotes).',
+        relatedLessonIds: ['risk-and-reward', 'portfolio-diversification', 'stocks-and-shares'],
+        glossaryKeywords: ['Diversification', 'Risk-to-Reward', 'Market Capitalization', 'EPS', 'P/E Ratio'],
+        suggestedQuestions: [
+          'How is Average Buy Price and Unrealized P&L calculated in a portfolio?',
+          'How should I diversify ₹10,00,000 of virtual capital across sectors?',
+          'What is the difference between realized and unrealized profit/loss?',
+        ],
+      }),
+      tradingMode: 'FICTIONAL_SIM',
+    };
+  }
+
+  if (cleanPath === '/simulator/eod') {
+    return {
+      contextKey: 'real-eod-simulator',
+      contextType: 'platform',
+      tradingMode: 'REAL_EOD_PAPER',
+      lessonTitle: 'Real EOD Paper-Trading Simulator (Restricted NSE Mode)',
+      pathTitle: 'Restricted EOD Mode',
+      learningObjectives: [
+        'Practice with 50+ genuine NSE equities when authorized End-of-Day Bhavcopy snapshots are imported.',
+        'Keep fictional simulator balances strictly separate from Real EOD paper portfolios.',
       ],
-    });
+      glossaryTerms: findMatchingGlossaryTerms('NSE BSE EOD index portfolio drawdown', 6),
+      suggestedQuestions: [
+        'Why is the Real EOD Simulator locked right now?',
+        'How is the Real EOD Simulator different from the Fictional Simulator?',
+        'How do I use the Fictional Simulator in the meantime?',
+      ],
+    };
+  }
+
+  if (cleanPath === '/dashboard' || cleanPath === '/dashboard/bookmarks') {
+    return {
+      contextKey: 'dashboard-hub',
+      contextType: 'platform',
+      lessonTitle: 'Dashboard · Learning & Portfolio Hub',
+      pathTitle: 'Personal Hub',
+      learningObjectives: [
+        'Monitor completed lessons across 18 chapters, quiz accuracy across 9 quizzes, saved bookmarks, watchlists, and virtual simulator value.',
+        'Navigate quickly between Journey, Bookmarks, Quizzes, and the Paper-Trading Simulator.',
+      ],
+      glossaryTerms: findMatchingGlossaryTerms('portfolio diversification stock equity index', 6),
+      suggestedQuestions: [
+        'Tell me about my Dashboard.',
+        'How do I track my learning progress?',
+        'Show me my portfolio balance.',
+      ],
+    };
+  }
+
+  if (cleanPath === '/progress') {
+    return {
+      contextKey: 'progress-page',
+      contextType: 'platform',
+      lessonTitle: 'Learning Progress & Quiz History',
+      pathTitle: 'Progress Tracker',
+      learningObjectives: [
+        'Review completed lessons across Beginner, Intermediate, and Advanced paths and inspect saved quiz scores.',
+      ],
+      suggestedQuestions: [
+        'How do I track my learning progress?',
+        'What are the 3 learning paths in Market Theory?',
+        'How many quizzes are available?',
+      ],
+    };
+  }
+
+  if (cleanPath === '/leaderboard') {
+    return {
+      contextKey: 'leaderboard-page',
+      contextType: 'platform',
+      lessonTitle: 'Risk-Adjusted Leaderboard',
+      pathTitle: 'Community Rankings',
+      learningObjectives: [
+        'Understand risk-adjusted return scoring (Cumulative Return % divided by Max Drawdown % with a drawdown floor).',
+        'Score submissions are paused until a server-authoritative trade ledger is enabled.',
+      ],
+      glossaryTerms: findMatchingGlossaryTerms('drawdown risk return volatility', 6),
+      suggestedQuestions: [
+        'How is the leaderboard risk-adjusted score calculated?',
+        'Why are new leaderboard submissions currently paused?',
+        'What is Maximum Drawdown?',
+      ],
+    };
+  }
+
+  if (cleanPath === '/profile') {
+    return {
+      contextKey: 'profile-page',
+      contextType: 'platform',
+      lessonTitle: 'Account Profile & Settings',
+      pathTitle: 'Account Controls',
+      learningObjectives: [
+        'Update your display name, sign out, or permanently delete your account and cloud-synced data.',
+      ],
+      suggestedQuestions: [
+        'How does Market Theory protect my account data?',
+        'Tell me about my Dashboard.',
+        'What is Market Theory?',
+      ],
+    };
+  }
+
+  if (cleanPath === '/' || cleanPath === '/about') {
+    return {
+      contextKey: cleanPath === '/about' ? 'about-platform' : 'home-platform',
+      contextType: 'platform',
+      lessonTitle: 'Market Theory Learning Centre & Platform Overview',
+      pathTitle: 'Indian Stock Market Education & Tools',
+      learningObjectives: [
+        'Explore 18 structured chapters, 9 quizzes, interactive analysis labs, watchlists, and the paper-trading simulator.',
+      ],
+      glossaryTerms: findMatchingGlossaryTerms('stock equity NSE BSE P/E RSI', 6),
+      suggestedQuestions: [
+        'What is Market Theory?',
+        'How does the simulator work?',
+        'Tell me about my Dashboard.',
+      ],
+    };
   }
 
   if (cleanPath === '/glossary') {

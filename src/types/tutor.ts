@@ -1,4 +1,26 @@
-export type TutorContextType = 'lesson' | 'learning-center' | 'topic' | 'quiz';
+import type { TutorUserSummaryInput } from '../../shared/platformKnowledge';
+
+export type TutorContextType = 'lesson' | 'learning-center' | 'topic' | 'quiz' | 'platform';
+export type TutorTradingMode = 'FICTIONAL_SIM' | 'REAL_EOD_PAPER';
+export type TutorConsentStatus = 'unset' | 'granted' | 'denied' | 'revoked';
+export type TutorPermissionCategory =
+  | 'tradingHistory'
+  | 'portfolio'
+  | 'watchlists'
+  | 'learningProgress';
+
+export interface TutorDataPermissions {
+  tradingHistory: boolean;
+  portfolio: boolean;
+  watchlists: boolean;
+  learningProgress: boolean;
+}
+
+export interface TutorConsentState {
+  status: TutorConsentStatus;
+  permissions: TutorDataPermissions;
+  updatedAt: string;
+}
 
 export interface TutorGlossaryMatch {
   term: string;
@@ -20,6 +42,7 @@ export interface TutorQuizContextPayload {
 export interface TutorContextPayload {
   contextKey: string;
   contextType: TutorContextType;
+  tradingMode?: TutorTradingMode;
   lessonId?: string;
   lessonTitle: string;
   pathId?: string;
@@ -32,6 +55,7 @@ export interface TutorContextPayload {
   lessonSummary?: string;
   glossaryTerms?: TutorGlossaryMatch[];
   quizQuestion?: TutorQuizContextPayload;
+  userSummary?: TutorUserSummaryInput;
   suggestedQuestions: string[];
 }
 
@@ -43,6 +67,8 @@ export interface TutorChatMessage {
   providerLabel?: string;
   isOfflineExtract?: boolean;
   disclaimer?: string;
+  permissionRequired?: TutorPermissionCategory;
+  authRequired?: boolean;
 }
 
 export interface TutorErrorState {
@@ -60,6 +86,10 @@ export interface TutorApiSuccessResponse {
     lessonTitle: string;
     contextType: TutorContextType;
     disclaimer: string;
+    responseLanguage?: 'en' | 'te' | 'hi';
+    permissionRequired?: TutorPermissionCategory;
+    consentStatus?: TutorConsentStatus;
+    authRequired?: boolean;
   };
 }
 

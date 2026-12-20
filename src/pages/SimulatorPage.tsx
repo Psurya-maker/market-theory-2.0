@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useSimulator } from '../hooks/useSimulator';
 import { useSimulatedMarket } from '../hooks/useSimulatedMarket';
 import { PortfolioAllocationChart } from '../components/simulator/PortfolioAllocationChart';
@@ -6,7 +7,10 @@ import { SimulatedMarketChart } from '../components/simulator/SimulatedMarketCha
 import { HoldingsTable } from '../components/simulator/HoldingsTable';
 import { TransactionHistoryTable } from '../components/simulator/TransactionHistoryTable';
 import { BuySellModal } from '../components/simulator/BuySellModal';
+import { MarketScenarioLab } from '../components/simulator/MarketScenarioLab';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
+import { useLanguage } from '../hooks/useLanguage';
+import { useAlerts } from '../hooks/useAlerts';
 import {
   Terminal,
   TrendingUp,
@@ -45,6 +49,8 @@ export const SimulatorPage: React.FC = () => {
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [modalMode, setModalMode] = useState<'BUY' | 'SELL'>('BUY');
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const { t } = useLanguage();
+  const { triggerAlert } = useAlerts();
 
   const selectedCompany = useMemo(
     () => (selectedSymbol ? marketCompanies.find(c => c.symbol === selectedSymbol) || null : null),
@@ -66,16 +72,43 @@ export const SimulatorPage: React.FC = () => {
   };
 
   const executeTrade = (symbol: string, shares: number) => {
-    if (modalMode === 'BUY') {
-      return buyShares(symbol, shares);
-    }
-    return sellShares(symbol, shares);
+    const res = modalMode === 'BUY' ? buyShares(symbol, shares) : sellShares(symbol, shares);
+    triggerAlert(res.success ? 'success' : 'warning', res.message);
+    return res;
   };
 
   const isNetProfit = netReturn >= 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+      {/* Separate Mode Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-mono shadow-sm">
+          <span className="px-3.5 py-1.5 rounded-lg bg-[#0B192C] text-white font-bold">
+            Fictional Simulation (₹1L)
+          </span>
+          <Link
+            to="/simulator/eod"
+            className="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold"
+          >
+            NSE/BSE EOD Paper Lab (₹10L)
+          </Link>
+          <a
+            href="#market-scenario-lab"
+            className="px-3.5 py-1.5 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 font-bold"
+          >
+            Market Scenario Lab (10)
+          </a>
+        </div>
+
+        <Link
+          to="/leaderboard?mode=FICTIONAL_SIM"
+          className="px-3.5 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:border-emerald-600/40"
+        >
+          Risk-Adjusted Leaderboard →
+        </Link>
+      </div>
+
       {/* Page Header */}
       <div className="rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-6 shadow-editorial flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
@@ -89,7 +122,7 @@ export const SimulatorPage: React.FC = () => {
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white font-sans tracking-tight">
-            Virtual Trading Simulator
+            {t('simulator.heading')}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
             Practice order execution and portfolio risk management with fictional corporations using dynamic simulated price movements.
@@ -306,7 +339,61 @@ export const SimulatorPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. TRANSACTION AUDIT LOG */}
+      {/* 5. FICTIONAL DAILY PORTFOLIO HISTORY */}
+      {state.dailyHistory && state.dailyHistory.length > 0 && (
+        <div className="rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-editorial overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-dark-border flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span className="font-bold text-slate-800 dark:text-slate-200">
+              Fictional Simulation Daily Portfolio History ({state.dailyHistory.length})
+            </span>
+            <span className="text-[10px] text-amber-700 dark:text-amber-400 uppercase font-bold">
+              Isolated from Real EOD Paper Portfolio
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs font-mono tabular-nums">
+              <thead className="bg-paper-50 dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border text-slate-500">
+                <tr>
+                  <th className="py-2.5 px-4">Date</th>
+                  <th className="py-2.5 px-4 text-right">Equity</th>
+                  <th className="py-2.5 px-4 text-right">Cash</th>
+                  <th className="py-2.5 px-4 text-right">Invested</th>
+                  <th className="py-2.5 px-4 text-right">Daily Return</th>
+                  <th className="py-2.5 px-4 text-right">Cum. Return</th>
+                  <th className="py-2.5 px-4 text-right">Max Drawdown</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-dark-border/50">
+                {[...state.dailyHistory].reverse().slice(0, 15).map(pt => (
+                  <tr key={pt.tradeDate}>
+                    <td className="py-2.5 px-4">{pt.tradeDate}</td>
+                    <td className="py-2.5 px-4 text-right font-bold">
+                      ₹{pt.portfolioValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="py-2.5 px-4 text-right">
+                      ₹{pt.cashBalance.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="py-2.5 px-4 text-right">
+                      ₹{pt.investedValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                    </td>
+                    <td className={`py-2.5 px-4 text-right font-bold ${pt.dailyReturnPercent >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                      {pt.dailyReturnPercent >= 0 ? '+' : ''}{pt.dailyReturnPercent.toFixed(2)}%
+                    </td>
+                    <td className={`py-2.5 px-4 text-right font-bold ${pt.returnPercent >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                      {pt.returnPercent >= 0 ? '+' : ''}{pt.returnPercent.toFixed(2)}%
+                    </td>
+                    <td className="py-2.5 px-4 text-right text-slate-600 dark:text-slate-300">
+                      -{pt.maxDrawdownPercent.toFixed(2)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* 6. TRANSACTION AUDIT LOG */}
       <TransactionHistoryTable transactions={state.transactions} />
 
       {/* BUY/SELL MODAL */}
@@ -352,6 +439,8 @@ export const SimulatorPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <MarketScenarioLab />
 
       <DisclaimerBanner variant="full" />
     </div>

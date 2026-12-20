@@ -14,6 +14,7 @@ import {
   buildOfficialExchangeLinks,
   CURATED_INDEX_UNIVERSE,
   findCuratedInstrument,
+  MASTER_METADATA,
 } from '../data/nseBseUniverse';
 import { MarketDataErrorState } from '../components/market/MarketDataErrorState';
 import { IndexValuationChartPanel } from '../components/market/IndexValuationChartPanel';
@@ -35,6 +36,11 @@ export const StockDetailPage: React.FC = () => {
 
   const isIndexSymbol = CURATED_INDEX_UNIVERSE.some(idx => idx.symbol === symbol);
   const curated = findCuratedInstrument(symbol);
+  const supportedExchanges: ExchangeCode[] =
+    curated?.exchanges?.length ? curated.exchanges : ['NSE', 'BSE'];
+  const effectiveExchange: ExchangeCode = supportedExchanges.includes(exchange)
+    ? exchange
+    : supportedExchanges[0];
 
   const [activeTab, setActiveTab] = useState<'overview' | 'filings' | 'learn'>('overview');
 
@@ -59,17 +65,17 @@ export const StockDetailPage: React.FC = () => {
   }
 
   const handleExchangeSwitch = (targetExch: ExchangeCode) => {
-    if (targetExch === exchange) return;
+    if (targetExch === effectiveExchange || !supportedExchanges.includes(targetExch)) return;
     navigate(`/stocks/${targetExch}/${encodeURIComponent(symbol)}`);
   };
 
-  const companyLinks = buildOfficialExchangeLinks(symbol, exchange, curated?.bseCode);
+  const companyLinks = buildOfficialExchangeLinks(symbol, effectiveExchange, curated?.bseCode);
   const primaryOfficialUrl =
-    companyLinks.find(l => l.exchange === exchange && l.category === 'Quote & Price')?.url ||
+    companyLinks.find(l => l.exchange === effectiveExchange && l.category === 'Quote & Price')?.url ||
     companyLinks[0]?.url ||
     'https://www.nseindia.com';
 
-  const calcSearch = new URLSearchParams({ symbol, exchange });
+  const calcSearch = new URLSearchParams({ symbol, exchange: effectiveExchange });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
@@ -84,15 +90,15 @@ export const StockDetailPage: React.FC = () => {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          {!isIndexSymbol && (
+          {!isIndexSymbol && supportedExchanges.length > 1 && (
             <div className="flex items-center p-0.5 rounded-lg bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border">
-              {(['NSE', 'BSE'] as const).map(ex => (
+              {supportedExchanges.map(ex => (
                 <button
                   key={ex}
                   type="button"
                   onClick={() => handleExchangeSwitch(ex)}
                   className={`px-3 py-1 rounded-md font-bold transition-colors ${
-                    exchange === ex
+                    effectiveExchange === ex
                       ? 'bg-emerald-700 text-white'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
@@ -103,10 +109,23 @@ export const StockDetailPage: React.FC = () => {
             </div>
           )}
 
+          {!isIndexSymbol && supportedExchanges.length === 1 && (
+            <span
+              className="px-2.5 py-1 rounded-lg bg-paper-100 dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 font-bold"
+              title={
+                symbol === 'BSE'
+                  ? 'SEBI SECC regulations prohibit a stock exchange from self-listing on its own platform.'
+                  : `Listed on ${supportedExchanges[0]} only.`
+              }
+            >
+              {supportedExchanges[0]}-Only Listing
+            </span>
+          )}
+
           {!isIndexSymbol && (
             <WatchlistToggleButton
               symbol={symbol}
-              exchange={exchange}
+              exchange={effectiveExchange}
               name={curated?.name || symbol}
               sector={curated?.sector}
             />
@@ -132,13 +151,19 @@ export const StockDetailPage: React.FC = () => {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
               <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-bold">
-                {exchange}
+                {effectiveExchange}
               </span>
               <span className="font-bold text-slate-800 dark:text-slate-200">{symbol}</span>
               {curated?.bseCode && (
                 <>
                   <span className="text-slate-400">·</span>
                   <span className="text-slate-500 dark:text-slate-400">BSE {curated.bseCode}</span>
+                </>
+              )}
+              {curated?.isin && (
+                <>
+                  <span className="text-slate-400">·</span>
+                  <span className="text-slate-500 dark:text-slate-400">ISIN {curated.isin}</span>
                 </>
               )}
               {(indexDetail?.snapshot.sectorLabel || curated?.sector) && (
@@ -148,6 +173,22 @@ export const StockDetailPage: React.FC = () => {
                     {indexDetail?.snapshot.sectorLabel || curated?.sector}
                   </span>
                 </>
+              )}
+              {curated?.nifty50 && (
+                <span
+                  className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/30 font-bold"
+                  title={MASTER_METADATA.nifty50ReconstitutionNote}
+                >
+                  NIFTY 50
+                </span>
+              )}
+              {curated?.sensex30 && (
+                <span
+                  className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-bold"
+                  title={MASTER_METADATA.sensex30ReconstitutionNote}
+                >
+                  SENSEX 30
+                </span>
               )}
             </div>
 
@@ -163,7 +204,7 @@ export const StockDetailPage: React.FC = () => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-editorial"
             >
-              <span>Inspect on {exchange} Official Portal</span>
+              <span>Inspect on {effectiveExchange} Official Portal</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
 
@@ -217,7 +258,7 @@ export const StockDetailPage: React.FC = () => {
               provenance={indexProv}
               onRetry={() => void refetchIndex()}
               officialUrl={primaryOfficialUrl}
-              officialLabel={`Open ${exchange} Indices Watch`}
+              officialLabel={`Open ${effectiveExchange} Indices Watch`}
             />
           ) : indexDetail ? (
             <IndexValuationChartPanel detail={indexDetail} />
@@ -228,11 +269,11 @@ export const StockDetailPage: React.FC = () => {
       {activeTab === 'overview' && !isIndexSymbol && (
         <div className="space-y-6">
           <MarketDataErrorState
-            title={`Third-Party Quotes & Statements Disabled for ${exchange}:${symbol}`}
+            title={`Third-Party Quotes & Statements Disabled for ${effectiveExchange}:${symbol}`}
             message="Automated Yahoo Finance, Twelve Data free-tier, and scraped exchange price/statement feeds are disabled to comply with data vendor licensing."
             provenance={{
-              provider: `${exchange} Official Exchange Link-Out`,
-              exchange,
+              provider: `${effectiveExchange} Official Exchange Link-Out`,
+              exchange: effectiveExchange,
               asOf: '',
               delayStatus: 'OFFICIAL_FILING',
               delayLabel: 'Official Exchange Portal',
@@ -241,17 +282,17 @@ export const StockDetailPage: React.FC = () => {
               sourceUrl: primaryOfficialUrl,
             }}
             officialUrl={primaryOfficialUrl}
-            officialLabel={`View Live Quote on ${exchange}`}
+            officialLabel={`View Live Quote on ${effectiveExchange}`}
           />
 
-          <OfficialFilingsDirectory initialSymbol={symbol} initialExchange={exchange} />
+          <OfficialFilingsDirectory initialSymbol={symbol} initialExchange={effectiveExchange} />
         </div>
       )}
 
       {activeTab === 'filings' && (
         <OfficialFilingsDirectory
           initialSymbol={isIndexSymbol ? '' : symbol}
-          initialExchange={exchange}
+          initialExchange={effectiveExchange}
         />
       )}
 
@@ -266,7 +307,7 @@ export const StockDetailPage: React.FC = () => {
               Analyze Filing Ratios in Lab
             </h4>
             <p className="text-xs text-slate-600 dark:text-slate-400 font-sans">
-              Read audited quarterly revenue, EPS, and debt from official {exchange} filings and test P/E, ROE, Debt-to-Equity, and DCF in Market Theory’s calculator suite.
+              Read audited quarterly revenue, EPS, and debt from official {effectiveExchange} filings and test P/E, ROE, Debt-to-Equity, and DCF in Market Theory’s calculator suite.
             </p>
             <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 pt-1">
               <span>Launch Calculators</span>

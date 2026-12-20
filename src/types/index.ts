@@ -144,6 +144,16 @@ export interface SimulatorTransaction {
   realizedPnL?: number;
 }
 
+export interface SimulatorDailySnapshot {
+  tradeDate: string;
+  portfolioValue: number;
+  cashBalance: number;
+  investedValue: number;
+  dailyReturnPercent: number;
+  returnPercent: number;
+  maxDrawdownPercent: number;
+}
+
 export interface SimulatorState {
   ownerUid?: string;
   cashBalance: number;
@@ -151,14 +161,18 @@ export interface SimulatorState {
   holdings: Record<string, SimulatorHolding>;
   transactions: SimulatorTransaction[];
   realizedGainLoss: number;
+  dailyHistory?: SimulatorDailySnapshot[];
   lastUpdated: string;
 }
+
+export type UserRole = 'learner' | 'admin';
 
 export interface UserProfile {
   uid: string;
   displayName: string | null;
   email: string | null;
   photoURL: string | null;
+  role?: UserRole;
   createdAt: string;
   lastLoginAt: string;
 }
@@ -199,6 +213,28 @@ export interface UserProgress {
   startedPaths: string[];
   bookmarks: Bookmark[];
   learningStreak: number;
+  preTestResult?: {
+    score: number;
+    total: number;
+    percentage: number;
+    date: string;
+  };
+  postTestResult?: {
+    score: number;
+    total: number;
+    percentage: number;
+    date: string;
+  };
+  misconceptions?: Record<
+    string,
+    {
+      conceptTag: string;
+      wrongCount: number;
+      recommendedLessonId: string;
+      lastExplanation: string;
+      lastSeenAt: string;
+    }
+  >;
   updatedAt: string;
 }
 

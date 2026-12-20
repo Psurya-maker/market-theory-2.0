@@ -9,6 +9,12 @@ import { AuthProvider } from './context/AuthContext';
 import { SimulatorProvider } from './context/SimulatorContext';
 import { ProgressProvider } from './context/ProgressContext';
 import { WatchlistProvider } from './context/WatchlistContext';
+import { LanguageProvider } from './context/LanguageContext';
+import { AlertProvider } from './context/AlertContext';
+import {
+  OnboardingTourModal,
+  ONBOARDING_STORAGE_KEY,
+} from './components/common/OnboardingTourModal';
 import { TutorProvider } from './context/TutorContext';
 import { GlobalAiTutorLauncher } from './components/tutor/GlobalAiTutorLauncher';
 import { MarketTheoryTutorPanel } from './components/tutor/MarketTheoryTutorPanel';
@@ -37,6 +43,8 @@ const TechnicalAnalysisPage = lazyNamed(() => import('./pages/TechnicalAnalysisP
 const FundamentalAnalysisPage = lazyNamed(() => import('./pages/FundamentalAnalysisPage'), 'FundamentalAnalysisPage');
 const RiskManagementPage = lazyNamed(() => import('./pages/RiskManagementPage'), 'RiskManagementPage');
 const SimulatorPage = lazyNamed(() => import('./pages/SimulatorPage'), 'SimulatorPage');
+const RealEodSimulatorPage = lazyNamed(() => import('./pages/RealEodSimulatorPage'), 'RealEodSimulatorPage');
+const LeaderboardPage = lazyNamed(() => import('./pages/LeaderboardPage'), 'LeaderboardPage');
 const QuizCenterPage = lazyNamed(() => import('./pages/QuizCenterPage'), 'QuizCenterPage');
 const QuizDetailPage = lazyNamed(() => import('./pages/QuizDetailPage'), 'QuizDetailPage');
 const GlossaryPage = lazyNamed(() => import('./pages/GlossaryPage'), 'GlossaryPage');
@@ -53,6 +61,8 @@ const MoversAndSectorsPage = lazyNamed(() => import('./pages/MoversAndSectorsPag
 const NewsAndFilingsPage = lazyNamed(() => import('./pages/NewsAndFilingsPage'), 'NewsAndFilingsPage');
 const StockDetailPage = lazyNamed(() => import('./pages/StockDetailPage'), 'StockDetailPage');
 const WatchlistPage = lazyNamed(() => import('./pages/WatchlistPage'), 'WatchlistPage');
+const AdminAuditPage = lazyNamed(() => import('./pages/AdminAuditPage'), 'AdminAuditPage');
+const AdminEodImportPage = lazyNamed(() => import('./pages/AdminEodImportPage'), 'AdminEodImportPage');
 
 // Scroll to top on route change component
 const ScrollToTop: React.FC = () => {
@@ -68,6 +78,13 @@ const ScrollToTop: React.FC = () => {
 // Inner shell to have access to Progress context for global modal
 const AppContent: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_STORAGE_KEY) !== 'true';
+    } catch {
+      return false;
+    }
+  });
   const { showAuthPrompt, setShowAuthPrompt } = useProgress();
   const location = useLocation();
 
@@ -85,9 +102,18 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F1F5F9] dark:bg-dark-bg text-slate-900 dark:text-slate-100 transition-colors duration-200">
-      <Navbar onOpenSearch={() => setSearchOpen(true)} />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-emerald-700 focus:text-white focus:text-xs focus:font-mono focus:font-bold"
+      >
+        Skip to main content
+      </a>
+      <Navbar
+        onOpenSearch={() => setSearchOpen(true)}
+        onReplayOnboarding={() => setOnboardingOpen(true)}
+      />
 
-      <main className="flex-1 w-full">
+      <main id="main-content" className="flex-1 w-full">
         <ErrorBoundary key={location.pathname}>
           <Suspense fallback={<PageSkeleton />}>
             <Routes>
@@ -105,6 +131,8 @@ const AppContent: React.FC = () => {
               <Route path="/fundamental-analysis" element={<FundamentalAnalysisPage />} />
               <Route path="/risk-management" element={<RiskManagementPage />} />
               <Route path="/simulator" element={<SimulatorPage />} />
+              <Route path="/simulator/eod" element={<RealEodSimulatorPage />} />
+              <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/quizzes" element={<QuizCenterPage />} />
               <Route path="/quizzes/:quizId" element={<QuizDetailPage />} />
               <Route path="/glossary" element={<GlossaryPage />} />
@@ -113,6 +141,8 @@ const AppContent: React.FC = () => {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/dashboard/bookmarks" element={<DashboardPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/admin/audit" element={<AdminAuditPage />} />
+              <Route path="/admin/eod-import" element={<AdminEodImportPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -135,26 +165,34 @@ const AppContent: React.FC = () => {
       />
       <MarketTheoryTutorPanel />
       <GlobalAiTutorLauncher />
+      <OnboardingTourModal
+        isOpen={onboardingOpen}
+        onClose={() => setOnboardingOpen(false)}
+      />
     </div>
   );
 };
 
 export function App() {
   return (
-    <AuthProvider>
-      <SimulatorProvider>
-        <ProgressProvider>
-          <WatchlistProvider>
-            <TutorProvider>
-              <Router>
-                <ScrollToTop />
-                <AppContent />
-              </Router>
-            </TutorProvider>
-          </WatchlistProvider>
-        </ProgressProvider>
-      </SimulatorProvider>
-    </AuthProvider>
+    <LanguageProvider>
+      <AlertProvider>
+        <AuthProvider>
+          <SimulatorProvider>
+            <ProgressProvider>
+              <WatchlistProvider>
+                <TutorProvider>
+                  <Router>
+                    <ScrollToTop />
+                    <AppContent />
+                  </Router>
+                </TutorProvider>
+              </WatchlistProvider>
+            </ProgressProvider>
+          </SimulatorProvider>
+        </AuthProvider>
+      </AlertProvider>
+    </LanguageProvider>
   );
 }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { LESSONS } from '../data/lessons';
+import { getModuleForLesson } from '../data/learningModules';
 import { useProgress } from '../hooks/useProgress';
 import { Badge } from '../components/common/Badge';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
@@ -33,6 +34,7 @@ export const LessonDetailPage: React.FC = () => {
   const [scrollProgress, setScrollProgress] = useState(0);
 
   const lesson = LESSONS.find(l => l.id === lessonId);
+  const lessonModule = lesson ? getModuleForLesson(lesson.id) : undefined;
 
   const lessonTutorContext = useMemo(
     () => (lesson ? buildLessonTutorContext(lesson) : null),
@@ -305,7 +307,16 @@ export const LessonDetailPage: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto text-xs">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto text-xs">
+            {lessonModule && (
+              <Link
+                to={`/quizzes/${lessonModule.quizId}`}
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-emerald-600/40 text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-editorial"
+              >
+                <span>Module {lessonModule.order} Quiz</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
             <button
               onClick={() => toggleLessonCompleted(lesson.id)}
               className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-lg font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-editorial ${

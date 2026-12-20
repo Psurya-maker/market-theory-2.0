@@ -5,6 +5,7 @@ export const LEGACY_SHARED_STORAGE_KEYS = [
   'market_theory_simulator_state_v2',
   'market_theory_sim_quotes',
   'market_theory_watchlists_v1',
+  'market_theory_local_users_db_v1',
 ] as const;
 
 export function getScopeKey(uid: string | null | undefined): string {
@@ -18,6 +19,10 @@ export function getProgressStorageKey(uid: string | null | undefined): string {
 
 export function getSimulatorStorageKey(uid: string | null | undefined): string {
   return `${STORAGE_PREFIX}_simulator_${getScopeKey(uid)}`;
+}
+
+export function getRealEodSimulatorStorageKey(uid: string | null | undefined): string {
+  return `${STORAGE_PREFIX}_real_eod_sim_${getScopeKey(uid)}`;
 }
 
 export function getWatchlistStorageKey(uid: string | null | undefined): string {
@@ -85,6 +90,7 @@ export function clearUserCachedData(uid: string | null | undefined): void {
   try {
     localStorage.removeItem(getProgressStorageKey(clean));
     localStorage.removeItem(getSimulatorStorageKey(clean));
+    localStorage.removeItem(getRealEodSimulatorStorageKey(clean));
     localStorage.removeItem(getWatchlistStorageKey(clean));
   } catch {
     // Ignore storage errors cleanly

@@ -8,6 +8,12 @@ export interface ProgressContextType {
   toggleLessonCompleted: (lessonId: string) => void;
   setCurrentLesson: (lessonId: string) => void;
   saveQuizScore: (quizId: string, score: number, total: number) => Promise<void>;
+  savePrePostResult: (kind: 'pre' | 'post', score: number, total: number) => Promise<void>;
+  recordConceptMisconception: (input: {
+    conceptTag: string;
+    recommendedLessonId: string;
+    explanation: string;
+  }) => void;
   resetAllProgress: () => Promise<void>;
   isLessonCompleted: (id: string) => boolean;
   totalLessons: number;

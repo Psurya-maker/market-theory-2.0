@@ -21,8 +21,10 @@ import { OfficialFilingsDirectory } from '../components/market/OfficialFilingsDi
 import { QuoteAttributionBadge } from '../components/market/QuoteAttributionBadge';
 import { MarketDataErrorState } from '../components/market/MarketDataErrorState';
 import { PageSkeleton } from '../components/common/PageSkeleton';
+import { useLanguage } from '../hooks/useLanguage';
 
 export const MarketsOverviewPage: React.FC = () => {
+  const { t } = useLanguage();
   const {
     data: overview,
     provenance: overviewProv,
@@ -58,7 +60,7 @@ export const MarketsOverviewPage: React.FC = () => {
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white tracking-tight">
-            Indian Markets Intelligence &amp; Valuation Overview
+            {t('markets.heading')}
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans leading-relaxed">

@@ -11,6 +11,7 @@ import {
   TrendingUp,
   PieChart,
   ShieldAlert,
+  ShieldCheck,
   Award,
   BookOpen,
   Terminal,
@@ -28,13 +29,16 @@ import { useTheme } from '../../hooks/useTheme';
 import { useProgress } from '../../hooks/useProgress';
 import { useAuth } from '../../hooks/useAuth';
 import { useWatchlist } from '../../hooks/useWatchlist';
+import { useLanguage } from '../../hooks/useLanguage';
+import type { SupportedLanguage } from '../../i18n/translations';
 import { MarketPulseBar } from '../market/MarketPulseBar';
 
 interface NavbarProps {
   onOpenSearch: () => void;
+  onReplayOnboarding?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch, onReplayOnboarding }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [marketsDropdownOpen, setMarketsDropdownOpen] = useState(false);
   const [labsDropdownOpen, setLabsDropdownOpen] = useState(false);
@@ -42,8 +46,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
   const { isDark, toggleTheme } = useTheme();
   const { completedLessonsCount, totalLessons, syncStatus } = useProgress();
-  const { user, userProfile, isAuthenticated, signOutUser } = useAuth();
+  const { user, userProfile, isAuthenticated, isAdmin, signOutUser } = useAuth();
   const { activeList } = useWatchlist();
+  const { language, setLanguage, t } = useLanguage();
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -65,10 +70,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
     '/technical-analysis',
     '/fundamental-analysis',
     '/risk-management',
-    '/simulator'
+    '/simulator',
+    '/simulator/eod',
+    '/leaderboard'
   ].includes(location.pathname);
 
-  const displayName = userProfile?.displayName || (user as { displayName?: string } | null)?.displayName || 'Market Learner';
+  const displayName = userProfile?.displayName || (user as { displayName?: string } | null)?.displayName || t('common.defaultLearner');
 
   const handleLogout = async () => {
     await signOutUser();
@@ -194,7 +201,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
               }`}
             >
               <Bookmark className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Watchlists</span>
+              <span>{t('nav.watchlists')}</span>
               <span className="text-[10px] px-1.5 rounded bg-white/10 border border-white/15 text-emerald-300">
                 {activeList.items.length}
               </span>
@@ -208,7 +215,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                   : 'text-slate-200 hover:text-white hover:bg-white/10'
               }`}
             >
-              <span>Learning</span>
+              <span>{t('nav.learn')}</span>
               {completedLessonsCount > 0 && (
                 <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/25 text-emerald-300 font-bold">
                   {completedLessonsCount}/{totalLessons}
@@ -318,6 +325,36 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                       </div>
                     </div>
                   </Link>
+
+                  <Link
+                    to="/simulator/eod"
+                    className="flex items-center gap-3 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <Activity className="w-4 h-4 text-blue-500 shrink-0" />
+                    <div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 font-sans">
+                        NSE/BSE EOD Paper Lab
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Separate ₹10L authorized EOD mode
+                      </div>
+                    </div>
+                  </Link>
+
+                  <Link
+                    to="/leaderboard"
+                    className="flex items-center gap-3 px-3 py-2 hover:bg-paper-100 dark:hover:bg-dark-surface transition-colors"
+                  >
+                    <Award className="w-4 h-4 text-amber-500 shrink-0" />
+                    <div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 font-sans">
+                        Risk-Adjusted Leaderboard
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Return-to-drawdown rankings
+                      </div>
+                    </div>
+                  </Link>
                 </div>
               )}
             </div>
@@ -331,7 +368,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
               }`}
             >
               <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
-              <span>Quizzes</span>
+              <span>{t('nav.quizzes')}</span>
             </Link>
 
             <Link
@@ -342,7 +379,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                   : 'text-slate-200 hover:text-white hover:bg-white/10'
               }`}
             >
-              Glossary
+              {t('nav.glossary')}
             </Link>
 
             {isAuthenticated && (
@@ -355,13 +392,33 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                 }`}
               >
                 <Award className="w-3.5 h-3.5 text-amber-400" />
-                <span>Dashboard</span>
+                <span>{t('nav.dashboard')}</span>
               </Link>
             )}
           </nav>
 
           {/* Right Action Icons & Auth Area */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <select
+              aria-label="Select language"
+              value={language}
+              onChange={e => setLanguage(e.target.value as SupportedLanguage)}
+              className="px-1.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-mono text-white focus:outline-none"
+            >
+              <option value="en" className="text-slate-900">EN</option>
+              <option value="te" className="text-slate-900">తెలుగు</option>
+              <option value="hi" className="text-slate-900">हिन्दी</option>
+            </select>
+            {onReplayOnboarding && (
+              <button
+                type="button"
+                onClick={onReplayOnboarding}
+                className="hidden sm:inline-flex px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-mono text-emerald-300"
+                title={t('onboarding.replay')}
+              >
+                {t('nav.tour')}
+              </button>
+            )}
             {/* Search Trigger */}
             <button
               type="button"
@@ -431,7 +488,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                       className="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-paper-100 dark:hover:bg-dark-surface"
                     >
                       <Award className="w-3.5 h-3.5 text-gold-500" />
-                      <span>Dashboard</span>
+                      <span>{t('nav.dashboard')}</span>
                     </Link>
 
                     <Link
@@ -439,7 +496,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                       className="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-paper-100 dark:hover:bg-dark-surface"
                     >
                       <Bookmark className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Watchlists</span>
+                      <span>{t('nav.watchlists')}</span>
                     </Link>
 
                     <Link
@@ -449,6 +506,25 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                       <User className="w-3.5 h-3.5 text-blue-500" />
                       <span>Account Settings</span>
                     </Link>
+
+                    {isAdmin && (
+                      <>
+                        <Link
+                          to="/admin/audit"
+                          className="flex items-center gap-2 px-3.5 py-2 text-emerald-700 dark:text-emerald-400 font-bold hover:bg-paper-100 dark:hover:bg-dark-surface"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <span>Admin Audit Log</span>
+                        </Link>
+                        <Link
+                          to="/admin/eod-import"
+                          className="flex items-center gap-2 px-3.5 py-2 text-emerald-700 dark:text-emerald-400 font-bold hover:bg-paper-100 dark:hover:bg-dark-surface"
+                        >
+                          <Layers className="w-3.5 h-3.5" />
+                          <span>Authorized EOD Import</span>
+                        </Link>
+                      </>
+                    )}
 
                     <div className="border-t border-slate-200 dark:border-dark-border/60 my-1"></div>
 
@@ -559,7 +635,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             <Link to="/watchlists" className="flex items-center justify-between px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <span className="flex items-center gap-2">
                 <Bookmark className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Watchlists</span>
+                <span>{t('nav.watchlists')}</span>
               </span>
               <span className="text-[10px] text-slate-400">{activeList.items.length}</span>
             </Link>
@@ -610,16 +686,24 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
               <Terminal className="w-3.5 h-3.5 text-emerald-600" />
               <span>Market Simulator</span>
             </Link>
+            <Link to="/simulator/eod" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
+              <Activity className="w-3.5 h-3.5 text-blue-500" />
+              <span>NSE/BSE EOD Paper Lab</span>
+            </Link>
+            <Link to="/leaderboard" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
+              <Award className="w-3.5 h-3.5 text-amber-500" />
+              <span>Risk-Adjusted Leaderboard</span>
+            </Link>
           </div>
 
           <div className="pt-2 border-t border-slate-200 dark:border-dark-border/60 space-y-1">
             <Link to="/quizzes" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <GraduationCap className="w-3.5 h-3.5 text-gold-500" />
-              <span>Quizzes (5 Assessments)</span>
+              <span>Quizzes (9 Module Assessments)</span>
             </Link>
             <Link to="/glossary" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">
               <Layers className="w-3.5 h-3.5 text-blue-500" />
-              <span>Financial Glossary</span>
+              <span>{t('nav.glossary')}</span>
             </Link>
             {isAuthenticated && (
               <Link to="/dashboard" className="flex items-center gap-2 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-paper-100 dark:hover:bg-dark-surface rounded">

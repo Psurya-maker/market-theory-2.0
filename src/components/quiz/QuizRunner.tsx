@@ -1,11 +1,19 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Quiz } from '../../types';
 import { useProgress } from '../../hooks/useProgress';
+import { useAlerts } from '../../hooks/useAlerts';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Award } from 'lucide-react';
+import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Award, Sparkles } from 'lucide-react';
 import { Badge } from '../common/Badge';
 import { AiTutorTriggerButton } from '../tutor/AiTutorTriggerButton';
 import { buildQuizTutorContext } from '../../lib/tutorScope';
+import {
+  createInitialAdaptiveQuizState,
+  selectNextAdaptiveQuestion,
+  updateAdaptiveQuizState,
+  type AdaptiveDifficulty,
+} from '../../../shared/adaptiveLearning';
+import { getModuleForQuiz } from '../../data/learningModules';
 
 interface QuizRunnerProps {
   quiz: Quiz;
@@ -13,12 +21,37 @@ interface QuizRunnerProps {
 }
 
 export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
-  const { saveQuizScore } = useProgress();
+  const { saveQuizScore, recordConceptMisconception } = useProgress();
+  const { triggerAlert } = useAlerts();
+  const initialDifficulty: AdaptiveDifficulty =
+    quiz.difficulty === 'Advanced'
+      ? 'advanced'
+      : quiz.difficulty === 'Intermediate'
+      ? 'intermediate'
+      : 'beginner';
+
+  const [adaptiveMode, setAdaptiveMode] = useState(true);
+  const [adaptiveState, setAdaptiveState] = useState(() =>
+    createInitialAdaptiveQuizState(initialDifficulty)
+  );
+  const [lastTransition, setLastTransition] = useState<'UP' | 'DOWN' | 'SAME'>('SAME');
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
+
+  const adaptivePool = useMemo(
+    () =>
+      quiz.questions.map((q, idx) => ({
+        ...q,
+        difficulty: (
+          idx % 3 === 0 ? 'beginner' : idx % 3 === 1 ? 'intermediate' : 'advanced'
+        ) as AdaptiveDifficulty,
+        conceptTag: quiz.category,
+      })),
+    [quiz]
+  );
 
   const currentQ = quiz.questions[currentIdx];
 
@@ -31,12 +64,34 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
     const newScore = isCorrect ? score + 1 : score;
     if (isCorrect) setScore(newScore);
 
-    // Check if last question
-    if (currentIdx === quiz.questions.length - 1) {
+    if (!isCorrect) {
+      const mod = getModuleForQuiz(quiz.id);
+      recordConceptMisconception({
+        conceptTag: quiz.category,
+        recommendedLessonId: mod?.lessonIds[0] || 'intro-to-stock-market',
+        explanation: currentQ.explanation,
+      });
+    }
+
+    const { nextState, transition } = updateAdaptiveQuizState(adaptiveState, {
+      questionId: currentQ.id,
+      isCorrect,
+      questionDifficulty: adaptivePool[currentIdx]?.difficulty || initialDifficulty,
+      conceptTag: quiz.category,
+    });
+    setAdaptiveState(nextState);
+    setLastTransition(transition);
+
+    const answeredCount = nextState.askedQuestionIds.length;
+    if (answeredCount >= quiz.questions.length) {
       const finalScore = isCorrect ? score + 1 : score;
       saveQuizScore(quiz.id, finalScore, quiz.questions.length);
 
-      const pct = (finalScore / quiz.questions.length) * 100;
+      const pct = Math.round((finalScore / quiz.questions.length) * 100);
+      triggerAlert(
+        pct >= 70 ? 'success' : 'info',
+        `Quiz completed: ${quiz.title} (${pct}% accuracy).`
+      );
       if (pct >= 70) {
         try {
           confetti({
@@ -52,6 +107,25 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
   };
 
   const handleNext = () => {
+    if (adaptiveState.askedQuestionIds.length >= quiz.questions.length) {
+      setIsCompleted(true);
+      if (onFinish) onFinish();
+      return;
+    }
+
+    if (adaptiveMode) {
+      const nextAdaptive = selectNextAdaptiveQuestion(adaptivePool, adaptiveState);
+      if (nextAdaptive) {
+        const nextIdx = quiz.questions.findIndex(q => q.id === nextAdaptive.id);
+        if (nextIdx !== -1) {
+          setCurrentIdx(nextIdx);
+          setSelectedOption(null);
+          setIsAnswered(false);
+          return;
+        }
+      }
+    }
+
     if (currentIdx < quiz.questions.length - 1) {
       setCurrentIdx(prev => prev + 1);
       setSelectedOption(null);
@@ -63,6 +137,8 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
   };
 
   const handleRestart = () => {
+    setAdaptiveState(createInitialAdaptiveQuizState(initialDifficulty));
+    setLastTransition('SAME');
     setCurrentIdx(0);
     setSelectedOption(null);
     setIsAnswered(false);
@@ -123,15 +199,30 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, onFinish }) => {
   return (
     <div className="w-full max-w-3xl mx-auto rounded-3xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-6 md:p-10 shadow-xl space-y-6">
       {/* Progress Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-dark-border/60">
-        <div className="flex items-center gap-3">
-          <Badge variant="emerald">{quiz.difficulty}</Badge>
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-dark-border/60">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="emerald">{adaptiveMode ? `Adaptive: ${adaptiveState.currentDifficulty}` : quiz.difficulty}</Badge>
           <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-            Question {currentIdx + 1} of {quiz.questions.length}
+            Question {Math.min(adaptiveState.askedQuestionIds.length + (isAnswered ? 0 : 1), quiz.questions.length)} of {quiz.questions.length}
           </span>
+          {adaptiveMode && lastTransition !== 'SAME' && (
+            <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-mono font-bold">
+              {lastTransition === 'UP' ? 'Level Up (3 Streak)' : 'Adjusted Down (2 Misses)'}
+            </span>
+          )}
         </div>
-        <div className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-          Score: {score}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setAdaptiveMode(m => !m)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-dark-border text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 hover:border-emerald-500/40"
+          >
+            <Sparkles className="w-3 h-3 text-emerald-500" />
+            <span>{adaptiveMode ? 'Adaptive On' : 'Adaptive Off'}</span>
+          </button>
+          <div className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+            Score: {score}
+          </div>
         </div>
       </div>
 

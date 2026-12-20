@@ -6,6 +6,7 @@ import { InteractiveScenarioLab } from '../components/home/InteractiveScenarioLa
 import { LESSONS } from '../data/lessons';
 import { QUIZZES } from '../data/quizzes';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
+import { useLanguage } from '../hooks/useLanguage';
 import {
   ArrowRight,
   Terminal,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
+  const { t } = useLanguage();
   // Hand-picked lead lesson and supplementary chapters
   const leadLesson = LESSONS.find(l => l.id === 'intro-to-stock-market')!;
   const techLesson = LESSONS.find(l => l.id === 'candlestick-patterns')!;
@@ -116,9 +118,9 @@ export const HomePage: React.FC = () => {
 
               {/* Serif Headline */}
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold tracking-tight text-slate-900 dark:text-white leading-[1.08]">
-                Understand the market.{' '}
+                {t('home.hero1')}{' '}
                 <span className="text-emerald-700 dark:text-emerald-400 block font-serif italic">
-                  Master the discipline.
+                  {t('home.hero2')}
                 </span>
               </h1>
 

@@ -1,4 +1,5 @@
 import { firstQueryParam, rejectNonGet, sendEnvelope } from '../_lib/http.js';
+import { enforceRateLimit } from '../_lib/rateLimit.js';
 import { getAnnouncementsFeed } from '../_lib/marketService.js';
 import type { AnnouncementCategory, ApiRequest, ApiResponse, ExchangeCode } from '../_lib/types.js';
 
@@ -12,6 +13,7 @@ const VALID_CATEGORIES = new Set<AnnouncementCategory>([
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (rejectNonGet(req, res)) return;
+  if (!(await enforceRateLimit(req, res, { namespace: 'market-announcements', limitPerMinute: 60 }))) return;
 
   const rawExch = (firstQueryParam(req, 'exchange') || 'ALL').toUpperCase();
   const exchange: ExchangeCode | 'ALL' =

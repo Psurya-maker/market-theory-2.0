@@ -5,6 +5,7 @@ import { useProgress } from '../hooks/useProgress';
 import { useSimulator } from '../hooks/useSimulator';
 import { useSimulatedMarket } from '../hooks/useSimulatedMarket';
 import { useWatchlist } from '../hooks/useWatchlist';
+import { useLanguage } from '../hooks/useLanguage';
 import { QUIZZES } from '../data/quizzes';
 import { DisclaimerBanner } from '../components/common/DisclaimerBanner';
 import { PageSkeleton } from '../components/common/PageSkeleton';
@@ -28,6 +29,7 @@ import {
 
 export const DashboardPage: React.FC = () => {
   const { userProfile, user, uid, isAuthenticated, isAuthReady } = useAuth();
+  const { t } = useLanguage();
   const location = useLocation();
   const {
     progress,
@@ -73,7 +75,7 @@ export const DashboardPage: React.FC = () => {
     userProfile?.displayName ||
     (user as { displayName?: string } | null)?.displayName ||
     userProfile?.email?.split('@')[0] ||
-    'Market Learner';
+    t('common.defaultLearner');
   const email = userProfile?.email || (user as { email?: string } | null)?.email || '';
   const isPortfolioUp = netReturn >= 0;
 
@@ -163,7 +165,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white font-sans tracking-tight">
-            Welcome back, {displayName}
+            {t('dashboard.welcome')}, {displayName}
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-sans">

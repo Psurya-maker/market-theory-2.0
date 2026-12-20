@@ -20,7 +20,45 @@ import {
   resetSimulatedMarketQuotes,
   subscribeSimulatedMarket
 } from '../lib/simulatedMarketEngine';
+import { getIstTradeDate, upsertDailyPortfolioSeries } from '../../shared/portfolioMetrics';
 import { SimulatorContext, SimulatorContextType } from './simulatorContextStore';
+
+function getTodayIsoDate(): string {
+  return getIstTradeDate();
+}
+
+function appendFictionalDailySnapshot(state: SimulatorState): SimulatorState {
+  const companies = getSimulatedMarketSnapshot().companies;
+  let investedValue = 0;
+  for (const h of Object.values(state.holdings)) {
+    const quote = companies.find(c => c.symbol === h.symbol);
+    const price = quote ? quote.currentPrice : h.averageBuyPrice;
+    investedValue += h.shares * price;
+  }
+  const roundedInvested = Math.round(investedValue * 100) / 100;
+  const totalValue = Math.round((state.cashBalance + roundedInvested) * 100) / 100;
+  const existing = (state.dailyHistory || []).map(p => ({
+    tradeDate: p.tradeDate,
+    portfolioValue: p.portfolioValue,
+    cashBalance: p.cashBalance,
+    investedValue: p.investedValue,
+  }));
+  const dailyHistory = upsertDailyPortfolioSeries(
+    existing,
+    {
+      tradeDate: getTodayIsoDate(),
+      portfolioValue: totalValue,
+      cashBalance: state.cashBalance,
+      investedValue: roundedInvested,
+    },
+    state.startingBalance,
+    120
+  );
+  return {
+    ...state,
+    dailyHistory,
+  };
+}
 
 function createInitialSimulatorState(ownerUid: string | null | undefined): SimulatorState {
   return {
@@ -30,6 +68,7 @@ function createInitialSimulatorState(ownerUid: string | null | undefined): Simul
     holdings: {},
     transactions: [],
     realizedGainLoss: 0,
+    dailyHistory: [],
     lastUpdated: new Date().toISOString()
   };
 }
@@ -149,6 +188,33 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     writeScopedStorage(getSimulatorStorageKey(activeUidForScope), activeUidForScope, scopedEnvelope.data);
   }, [scopedEnvelope, activeScope, activeUidForScope]);
 
+  // Automatically record a daily snapshot on no-trade days once per IST date & user scope
+  const autoSnapshotScopeDateRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (scopedEnvelope.scope === 'pending' || scopedEnvelope.scope !== activeScope) return;
+    const todayIst = getTodayIsoDate();
+    const runKey = `${activeScope}:${todayIst}`;
+    if (autoSnapshotScopeDateRef.current === runKey) return;
+    const hasToday = (scopedEnvelope.data.dailyHistory || []).some(pt => pt.tradeDate === todayIst);
+    autoSnapshotScopeDateRef.current = runKey;
+    if (hasToday) return;
+
+    queueMicrotask(() => {
+      if (activeScopeRef.current !== activeScope) return;
+      const current = stateRef.current;
+      if ((current.dailyHistory || []).some(pt => pt.tradeDate === todayIst)) return;
+      const withDaily = appendFictionalDailySnapshot(current);
+      const targetUid = activeUidRef.current;
+      const owned: SimulatorState = { ...withDaily, ownerUid: targetUid || 'guest' };
+      stateRef.current = owned;
+      setScopedEnvelope({ scope: activeScope, data: owned });
+      writeScopedStorage(getSimulatorStorageKey(targetUid), targetUid, owned);
+      if (targetUid) {
+        void saveSimulatorToCloud(targetUid, owned);
+      }
+    });
+  }, [scopedEnvelope, activeScope]);
+
   const commitSimulatorUpdate = useCallback((updated: SimulatorState) => {
     const targetScope = activeScopeRef.current;
     const targetUid = activeUidRef.current;
@@ -231,7 +297,7 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       lastUpdated: new Date().toISOString()
     };
 
-    commitSimulatorUpdate(updated);
+    commitSimulatorUpdate(appendFictionalDailySnapshot(updated));
 
     return { success: true, message: `Successfully simulated purchase of ${sharesToBuy} shares of ${company.symbol}.` };
   }, [commitSimulatorUpdate]);
@@ -296,7 +362,7 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       lastUpdated: new Date().toISOString()
     };
 
-    commitSimulatorUpdate(updated);
+    commitSimulatorUpdate(appendFictionalDailySnapshot(updated));
 
     return {
       success: true,
@@ -306,7 +372,13 @@ export const SimulatorProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const simulateMarketDay = useCallback(() => {
     advanceSimulatedTradingDay();
-  }, []);
+    const prev = stateRef.current;
+    const withDaily = appendFictionalDailySnapshot({
+      ...prev,
+      lastUpdated: new Date().toISOString(),
+    });
+    commitSimulatorUpdate(withDaily);
+  }, [commitSimulatorUpdate]);
 
   const resetSimulator = useCallback(() => {
     const fresh = createInitialSimulatorState(activeUidRef.current);

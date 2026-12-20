@@ -632,6 +632,7 @@ export async function searchNseBseInstruments(
       item.symbol.includes(upper) ||
       item.name.toLowerCase().includes(lower) ||
       (item.bseCode && item.bseCode.includes(upper)) ||
+      (item.isin && item.isin.includes(upper)) ||
       item.sector.toLowerCase().includes(lower)
   );
 

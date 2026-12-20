@@ -1,175 +1,59 @@
-# Market Theory — Multi-Device Financial Learning Platform
+# Market Theory 2.0
 
-> **Understand the Market. Master the Concepts.**
+An interactive Indian stock-market learning, risk-education, and paper-trading platform built with React 19, TypeScript, Vite, Tailwind CSS, Firebase Authentication, Cloud Firestore, Recharts, and Vercel Serverless Functions.
 
-Market Theory is a full-fledged, cloud-synchronized stock market education platform designed to guide learners from fundamental exchange mechanics to advanced risk management, technical analysis, and balance sheet forensics.
+## Architecture Overview
 
----
+- **Frontend (`src/`):** React 19 SPA with route-level code splitting, UID-isolated `ProgressContext`, `SimulatorContext`, `WatchlistContext`, `TutorContext`, `LanguageContext` (English, Telugu, Hindi), `AlertContext`, and 5-step `OnboardingTourModal`.
+- **Shared Pure Engines (`shared/`):**
+  - `nseBseInstrumentMaster.ts` — 65 curated NSE/BSE equities + 30 indices.
+  - `eodBhavcopy.ts` — UDiFF & legacy NSE/BSE Bhavcopy CSV parser.
+  - `portfolioMetrics.ts` — IST daily portfolio tracking, returns, max drawdown, and risk-adjusted scoring.
+  - `transactionIntelligence.ts` — Deterministic FIFO transaction analysis.
+  - `adaptiveLearning.ts` — Adaptive quiz difficulty (3 up / 2 down), Pre/Post-Test assessment, and misconception detection.
+  - `riskEducation.ts` — 10-question risk profiler, 6 Indian investment scam modules, and hypothetical 20% crash simulator.
+  - `platformKnowledge.ts` — Verified platform knowledge base for the global AI Tutor.
+- **Serverless API (`api/`):** Firebase ID token verification (`authGuard.ts`), RBAC (`learner` / `admin`), Upstash Redis rate limiting, audit logging, AI Tutor + consent endpoints (`/api/ai/tutor`, `/api/ai/consent`), EOD Bhavcopy import/read (`/api/admin/eod-import`, `/api/market/eod-snapshots`), and leaderboard (`/api/leaderboard`).
 
-## Key Architecture & Capabilities
-
-1. **Dual-Mode Firebase Architecture**:
-   - Runs out-of-the-box in local-first demo mode (with browser persistence) when API keys are not yet configured.
-   - Automatically switches to live Firebase Authentication & Cloud Firestore synchronization when environment variables are supplied.
-2. **Multi-Device Synchronization**:
-   - Completed lessons, quiz scores & attempts, bookmarks, and paper trading portfolio states seamlessly sync to Cloud Firestore.
-   - Conflict-free merge algorithm combines local changes with cloud history upon signing in without data loss.
-3. **No Gatekeeping for Visitors**:
-   - Guests can freely browse all 18 lessons, explore technical charts, and read glossary entries.
-   - Contextual modal prompts account creation only when the user decides to save progress or bookmark content.
-4. **Paper Trading Simulation**:
-   - Frontend educational simulator with ₹1,00,000 virtual capital, order execution, real-time portfolio revaluation, and zero financial risk.
-
----
-
-## Technology Stack
-
-- **Framework**: React 19 + TypeScript + Vite
-- **Styling**: Tailwind CSS (Dark/Light mode with custom financial palette)
-- **Routing**: React Router v7
-- **Authentication**: Firebase Authentication (Google Sign-In + Email/Password)
-- **Database**: Cloud Firestore
-- **Charts & Visuals**: Recharts + Custom SVG Canvas
-- **Icons**: Lucide Icons
-- **Animation**: Framer Motion & CSS Micro-interactions
-
----
-
-## Firebase Setup Guide
-
-Follow these steps to connect your own Firebase Project for live cloud synchronization:
-
-### 1. Create a Firebase Project
-1. Go to the [Firebase Console](https://console.firebase.google.com/).
-2. Click **Add project** and name it `market-theory` (or any name you choose).
-3. Disable Google Analytics (optional) and click **Create project**.
-
-### 2. Register a Web App
-1. On the project overview page, click the **Web** icon (`</>`).
-2. Enter an App nickname (e.g., `Market Theory Web`).
-3. Click **Register app**.
-4. You will see your Firebase SDK configuration object containing `apiKey`, `authDomain`, `projectId`, etc. Keep this page open.
-
-### 3. Enable Authentication Providers
-1. In the Firebase Console left navigation, click **Build** → **Authentication**.
-2. Click **Get Started**.
-3. Under the **Sign-in method** tab:
-   - **Email/Password**: Enable the provider and click **Save**.
-   - **Google**: Enable Google sign-in, choose a project support email, and click **Save**.
-4. Under **Settings** → **Authorized domains**, ensure `localhost` is listed.
-
-### 4. Create Cloud Firestore Database
-1. In the Firebase Console left navigation, click **Build** → **Firestore Database**.
-2. Click **Create database**.
-3. Choose your database location (e.g., `asia-south1` or `us-central1`).
-4. Select **Start in production mode** and click **Create**.
-
-### 5. Deploy Firestore Security Rules
-1. In the Firestore section, click the **Rules** tab.
-2. Replace the editor contents with the rules from the project's `firestore.rules` file:
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-      
-      match /{allSubcollections=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
-    }
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-```
-3. Click **Publish**.
-
-### 6. Configure Environment Variables
-1. In your local repository root, copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-2. Populate the `.env` file with your credentials from Step 2:
-   ```env
-   VITE_FIREBASE_API_KEY=AIzaSy...
-   VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-   VITE_FIREBASE_PROJECT_ID=your-project-id
-   VITE_FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app
-   VITE_FIREBASE_MESSAGING_SENDER_ID=1234567890
-   VITE_FIREBASE_APP_ID=1:1234567890:web:abcdef
-   ```
-
----
-
-## Local Development & Testing
+## One-Command Local Setup
 
 ```bash
-# Install dependencies
-npm install
-
-# Run Vite development server
-npm run dev
-
-# Run TypeScript check & production build
-npm run build
+npm run setup:local && npm run dev
 ```
 
----
+Or run step by step:
+1. `npm install`
+2. Configure `.env` locally (see **Environment Variables** below; never commit `.env`).
+3. `npm run dev` (starts Vite frontend + local `/api/*` middleware on `http://localhost:5173`).
 
-## Firestore Data Model
+## Environment Variables (Names Only)
 
-```
-users/{uid}
-  ├── displayName: string
-  ├── email: string
-  ├── photoURL: string
-  ├── createdAt: ISOString
-  └── lastLoginAt: ISOString
+Client (`VITE_` prefixed):
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
 
-users/{uid}/progress/main
-  ├── completedLessons: string[]
-  ├── currentLesson: string
-  ├── lastVisitedLesson: string
-  ├── bookmarks: Bookmark[]
-  ├── quizScores: { [quizId]: { score, total, percentage, date } }
-  ├── quizAttempts: QuizAttempt[]
-  ├── learningStreak: number
-  └── updatedAt: ISOString
+Server-side only (never `VITE_` prefixed):
+- `FIREBASE_PROJECT_ID`
+- `GEMINI_API_KEY` (optional `GEMINI_MODEL`)
+- `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`
+- `ADMIN_UIDS` / `ADMIN_EMAILS`
+- `ALLOW_RESTRICTED_DEMO_EOD` / `ALLOW_PUBLIC_EOD_DISPLAY` (default closed)
 
-users/{uid}/simulator/main
-  ├── cashBalance: number
-  ├── startingBalance: number
-  ├── holdings: { [symbol]: { symbol, companyName, shares, avgPrice, totalCost, currentPrice, totalValue, unrealizedPnL, unrealizedPnLPercent } }
-  ├── transactions: SimulatorTransaction[]
-  ├── realizedGainLoss: number
-  └── lastUpdated: ISOString
+## Testing, Coverage & Validation Commands
 
-users/{uid}/quizAttempts/{attemptId}
-  ├── attemptId: string
-  ├── quizId: string
-  ├── score: number
-  ├── totalQuestions: number
-  ├── percentage: number
-  └── completedAt: ISOString
-```
+- Lint: `npm run lint`
+- Frontend TypeScript: `npx tsc -b`
+- API TypeScript: `npx tsc -p tsconfig.api.json --noEmit`
+- Run all unit & E2E tests: `npm test`
+- Run with Node v8 coverage report: `npm run test:coverage`
+- Production build: `npm run build`
 
----
+## Known Limitations & External Dependencies
 
-## Cross-Device Merge Strategy
-
-When a user signs in after completing lessons or taking quizzes in guest mode:
-- **Completed Lessons**: Union of local IDs and cloud IDs (`Set` union).
-- **Bookmarks**: Deduplicated union by unique `targetId`.
-- **Quiz Scores**: Retains the highest percentage achieved for each quiz topic.
-- **Quiz Attempts**: Merges all unique attempt records chronologically.
-- **Current Lesson**: Prioritizes the most recent active session.
-- **Simulator Portfolio**: Merges transactions and preserves active position balance.
-
----
-
-## Financial Disclaimer
-
-> **Market Theory is an educational platform.** Content and simulations are provided for learning purposes only and do not constitute investment, trading, tax, or financial advice. Sample data is illustrative and may not reflect actual market conditions.
+- **Real NSE/BSE Market Data (R1.2):** Public EOD/live quotes remain locked (`EOD_DATA_PENDING_AUTHORIZATION`) unless written exchange redistribution permission (`ALLOW_PUBLIC_EOD_DISPLAY=true`) or closed academic evaluation mode (`ALLOW_RESTRICTED_DEMO_EOD=true`) and an admin-imported Bhavcopy snapshot are configured.
+- **Leaderboard Submissions (R1.4):** `POST /api/leaderboard` remains fail-closed (`403 SERVER_LEDGER_REQUIRED`) until a server-authoritative trade ledger replaces client-writable Firestore simulator documents.
+- **Cohort Learning Gain (R2.3):** Pre-Test and Post-Test flows are implemented locally; demonstrating a `>= 20%` average gain across `>= 10` learners requires real learner cohort participation.
