@@ -20,18 +20,56 @@ import { GlobalAiTutorLauncher } from './components/tutor/GlobalAiTutorLauncher'
 import { MarketTheoryTutorPanel } from './components/tutor/MarketTheoryTutorPanel';
 import { useProgress } from './hooks/useProgress';
 
+const CHUNK_RELOAD_KEY = 'mt:chunk_reload_ts';
+const CHUNK_RELOAD_COOLDOWN_MS = 15_000;
+
+function isChunkLoadError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return (
+    /Failed to fetch dynamically imported module/i.test(msg) ||
+    /Importing a module script failed/i.test(msg) ||
+    /error loading dynamically imported module/i.test(msg) ||
+    /Loading chunk [\w-]+ failed/i.test(msg) ||
+    (err instanceof Error && err.name === 'ChunkLoadError')
+  );
+}
+
+async function importWithChunkRecovery<T>(loader: () => Promise<T>): Promise<T> {
+  try {
+    return await loader();
+  } catch (err) {
+    if (typeof window !== 'undefined' && isChunkLoadError(err)) {
+      try {
+        const lastReload = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
+        const now = Date.now();
+        if (!lastReload || now - lastReload > CHUNK_RELOAD_COOLDOWN_MS) {
+          window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
+          window.location.reload();
+          // Keep Suspense pending while browser reloads so ErrorBoundary doesn't flash
+          return await new Promise<T>(() => {});
+        }
+      } catch {
+        // Ignore storage errors and fall through to ErrorBoundary
+      }
+    }
+    throw err;
+  }
+}
+
 function lazyNamed<T extends ComponentType<Record<string, never>> | ComponentType<unknown>>(
   loader: () => Promise<Record<string, unknown>>,
   exportName: string
 ) {
   return lazy(async () => {
-    const mod = await loader();
+    const mod = await importWithChunkRecovery(loader);
     return { default: mod[exportName] as T };
   });
 }
 
 const SearchModal = lazy(() =>
-  import('./components/common/SearchModal').then(m => ({ default: m.SearchModal }))
+  importWithChunkRecovery(() => import('./components/common/SearchModal')).then(m => ({
+    default: m.SearchModal,
+  }))
 );
 
 // Lazy-loaded pages for route-level code splitting
